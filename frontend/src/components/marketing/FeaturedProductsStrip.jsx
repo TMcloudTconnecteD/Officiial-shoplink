@@ -20,7 +20,7 @@ const FeaturedProductsStrip = () => {
       <div className="marketing-section__heading">
         <div>
           <span className="marketing-eyebrow">Seller picks</span>
-          <h2>Featured finds</h2>
+          <h2>Featured gems</h2>
         </div>
       </div>
       <div className="marketing-product-rail">

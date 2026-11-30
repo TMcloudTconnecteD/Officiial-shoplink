@@ -430,7 +430,7 @@ const Navigation = () => {
                         <FaUserPlus aria-hidden="true" />
                         {knownAccounts.length >= 3 ? "Remove an account to add another" : "Add account"}
                       </button>
-                      <p>Switching asks you to sign in again. Passwords and extra login tokens aren’t saved here.</p>
+                      <p>Switching asks you to sign in again.</p>
                     </section>
                     <ul>
                       <li><Link role="menuitem" to="/my-orders" onClick={handleOptionClick}><FaBox aria-hidden="true" /> My Orders</Link></li>

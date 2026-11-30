@@ -68,7 +68,7 @@ const HomeUpdated1 = () => {
                 <div>
                   <span className="home-search-results__eyebrow">ShopLink marketplace</span>
                   <h1>Results for “{keyword}”</h1>
-                  <p>{searchProducts.length} {searchProducts.length === 1 ? "find" : "finds"} to explore</p>
+                  <p>{searchProducts.length} {searchProducts.length === 1 ? "product" : "products"} to explore</p>
                 </div>
                 <Link to={`/shop?keyword=${encodeURIComponent(keyword)}`}>
                   Refine your search <FaArrowRight aria-hidden="true" />
@@ -154,7 +154,7 @@ const HomeUpdated1 = () => {
                 <div>
                   <span className="home-section-eyebrow">Customer favourites</span>
                   <h2 id="home-loved-title">Most Loved</h2>
-                  <p>Top-rated finds, backed by customer reviews.</p>
+                  <p>Top-rated products, backed by customer reviews.</p>
                 </div>
               </div>
               <Link to="/shop">Explore all products <FaArrowRight aria-hidden="true" /></Link>

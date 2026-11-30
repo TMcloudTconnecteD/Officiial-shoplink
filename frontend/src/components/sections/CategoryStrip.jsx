@@ -78,7 +78,7 @@ const CategoryStrip = () => {
             <div className="dl-cat-heading__copy">
               <span className="dl-cat-eyebrow">Explore the marketplace</span>
               <h2 className="dl-cat-title" id="dl-cat-title">Shop by <span>Category</span></h2>
-              <p>Curated finds from shops and malls near you.</p>
+              <p>Curated products from shops and malls near you.</p>
             </div>
           </header>
           <div className="dl-cat-grid" aria-hidden="true">
@@ -104,7 +104,7 @@ const CategoryStrip = () => {
           <div className="dl-cat-heading__copy">
             <span className="dl-cat-eyebrow">Explore the marketplace</span>
             <h2 className="dl-cat-title" id="dl-cat-title">Shop by <span>Category</span></h2>
-            <p>Curated finds from shops and malls near you.</p>
+            <p>Curated products from shops and malls near you.</p>
           </div>
           <Link className="dl-cat-view-all" to="/shop">
             View all categories <FaArrowRight aria-hidden="true" />

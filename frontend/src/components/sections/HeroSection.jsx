@@ -121,7 +121,7 @@ const HeroSection = () => {
             {featuredProducts.length === 0 && featuredShops.length === 0 && (
               <div className="hero-empty-state">
                 <ShopLinkMark className="hero-empty-icon" />
-                <span>Discover local finds and shops</span>
+                <span>Discover local gems and shops</span>
                 <Link to="/shops/all" className="hero-empty-link">Explore all shops</Link>
                 <Link to="/shop" className="hero-empty-link">Browse products</Link>
               </div>

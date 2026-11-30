@@ -82,6 +82,7 @@ export const productApiSlice = apiSlice.injectEndpoints({
       }),
       invalidatesTags: (result, error, { productId }) => [
         { type: "Product", id: productId },
+        "Products",
       ],
     }),
 
@@ -91,6 +92,7 @@ export const productApiSlice = apiSlice.injectEndpoints({
         method: "POST",
         body: { favorited },
       }),
+      invalidatesTags: ["Products"],
     }),
 
     // ✅ Get top products

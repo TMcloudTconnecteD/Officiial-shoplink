@@ -136,7 +136,14 @@ const fetchProductsbyId = asyncHandler(async (req, res) => {
 const fetchAllProducts = asyncHandler(async (req, res) => {
   try {
     const products = await Product.find({}).populate("category").populate("shop", "name location").sort({createdAt: -1});
-    res.json(products);
+    const favoriteCounts = await ProductFavorite.aggregate([
+      { $group: { _id: "$product", count: { $sum: 1 } } },
+    ]);
+    const countByProductId = new Map(favoriteCounts.map(({ _id, count }) => [String(_id), count]));
+    res.json(products.map((product) => ({
+      ...product.toObject(),
+      favoriteCount: countByProductId.get(String(product._id)) || 0,
+    })));
   } catch (error) {
     console.error(error);
     res.status(500).json({error: "Error getting products"});

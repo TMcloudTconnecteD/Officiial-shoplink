@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import Message from "../../components/Message";
 import Slider from "react-slick";
@@ -12,23 +13,38 @@ import {
   FaStore,
 } from "react-icons/fa";
 import Loader from "../../components/Loader";
-import { useGetTopProductsQuery } from "../../redux/Api/productApiSlice";
+import { useAllProductsQuery } from "../../redux/Api/productApiSlice";
 import { getOptimizedHeroImage } from "../../utils/imageOptimization";
 
 const ProductCarousel = ({ products: propProducts }) => {
-  const { data: topProducts, isLoading, error } = useGetTopProductsQuery();
+  const { data: allProducts, isLoading, error } = useAllProductsQuery();
 
-  const products =
-    propProducts && propProducts.length > 0 ? propProducts : topProducts;
+  const products = useMemo(() => (
+    propProducts?.length
+      ? propProducts
+      : Array.isArray(allProducts) ? allProducts : Array.isArray(allProducts?.products) ? allProducts.products : []
+  ), [propProducts, allProducts]);
+  const productPhotos = useMemo(() => {
+    const photos = products.flatMap((product) => {
+      const images = [...new Set([product.image, ...(Array.isArray(product.images) ? product.images : [])]
+        .filter((image) => typeof image === "string" && image.trim()))];
+      return images.map((image) => ({ ...product, image }));
+    });
+    for (let index = photos.length - 1; index > 0; index -= 1) {
+      const randomIndex = Math.floor(Math.random() * (index + 1));
+      [photos[index], photos[randomIndex]] = [photos[randomIndex], photos[index]];
+    }
+    return photos;
+  }, [products]);
 
   const settings = {
     dots: false,
-    infinite: true,
+    infinite: productPhotos.length > 1,
     speed: 500,
     slidesToShow: 1,
     slidesToScroll: 1,
     arrows: true,
-    autoplay: false,
+    autoplay: true,
     autoplaySpeed: 3000,
   };
 
@@ -41,7 +57,7 @@ const ProductCarousel = ({ products: propProducts }) => {
       </Message>
     );
 
-  if (!products || products.length === 0) {
+  if (!productPhotos.length) {
     return <div>No products to display</div>;
   }
 
@@ -53,7 +69,7 @@ const ProductCarousel = ({ products: propProducts }) => {
             {...settings}
             className="w-full rounded-xl overflow-hidden shadow-xl border border-emerald-200"
           >
-            {products.map(
+            {productPhotos.map(
               ({
                 image,
                 _id,
@@ -67,7 +83,7 @@ const ProductCarousel = ({ products: propProducts }) => {
                 quantity,
                 inStock,
               }) => (
-                <div key={_id} className="px-2">
+                <div key={`${_id}-${image}`} className="px-2">
                   <Link
                     to={`/product/${_id}`}
                     className="block bg-white rounded-xl p-4 hover:opacity-95 transition"
@@ -89,7 +105,7 @@ const ProductCarousel = ({ products: propProducts }) => {
                           KES {price}
                         </p>
                         <p className="mt-4 text-zinc-500 w-full lg:w-[25rem]">
-                          {description.substring(0, 50)}...
+                          {description?.substring(0, 50) || "Discover this product from a ShopLink seller."}
                         </p>
                       </div>
 

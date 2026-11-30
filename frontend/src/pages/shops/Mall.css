@@ -501,7 +501,7 @@
   cursor: pointer;
 }
 .mall-category-chips button.is-active { border-color: #0f766e; background: #0f766e; color: white; }
-.mall-products-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.mall-products-grid { display: grid; grid-template-columns: minmax(0, 760px); justify-content: center; gap: 14px; }
 
 .malls-page--empty { min-height: 60vh; display: grid; align-content: center; justify-items: center; gap: 12px; }
 .malls-page--empty h1 { font-size: 2rem; font-weight: 900; }
@@ -523,7 +523,7 @@
   .mall-destinations-grid { grid-template-columns: 1fr; }
   .mall-location-shops__grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .mall-promo-strip__items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mall-products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mall-products-grid { grid-template-columns: minmax(0, 760px); }
 }
 
 @media (max-width: 600px) {
@@ -542,7 +542,7 @@
   .mall-product-section__top { align-items: flex-start; flex-direction: column; }
   .mall-product-section__top label { width: 100%; }
   .mall-product-section__top select { width: 100%; }
-  .mall-products-grid { grid-template-columns: 1fr; gap: 13px; }
+  .mall-products-grid { grid-template-columns: minmax(0, 1fr); gap: 13px; }
   .mall-detail-hero { min-height: 260px; }
 }
 

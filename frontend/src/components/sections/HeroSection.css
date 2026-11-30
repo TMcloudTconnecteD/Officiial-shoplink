@@ -14,8 +14,34 @@
 .hero-background {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
   z-index: 0;
+}
+
+.hero-background::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(135deg, rgb(5 74 66 / 22%), rgb(8 91 78 / 18%));
+  content: "";
+}
+
+.hero-background__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.82) contrast(1.16) saturate(1.2);
+  opacity: 0;
+  animation: hero-product-fade 10s ease-in-out infinite;
+  animation-delay: var(--hero-image-delay, 0s);
+}
+
+@keyframes hero-product-fade {
+  0%, 100% { opacity: 0.2; }
+  25%, 65% { opacity: 1; }
 }
 
 .hero-content {
@@ -218,17 +244,18 @@
 }
 
 .hero-section .hero-sell-button {
-  color: #102a27;
-  background: #fbbf24;
-  border: 2px solid #ffffff;
-  box-shadow: 0 10px 24px rgba(5, 50, 46, 0.24);
+  color: #f8f5ed;
+  background: rgba(245, 239, 222, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  box-shadow: 0 8px 22px rgba(5, 50, 46, 0.18);
+  backdrop-filter: blur(12px);
 }
 
 .hero-section .hero-sell-button:hover:not(:disabled) {
-  color: #102a27;
-  background: #fbbf24;
-  border-color: #ffffff;
-  box-shadow: 0 10px 24px rgba(5, 50, 46, 0.24);
+  color: #fffdf7;
+  background: rgba(245, 239, 222, 0.3);
+  border-color: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 10px 24px rgba(5, 50, 46, 0.22);
   transform: none;
 }
 
@@ -301,5 +328,12 @@
   .hero-illustration,
   .illustration-box {
     min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-background__image {
+    animation: none;
+    opacity: 0.55;
   }
 }

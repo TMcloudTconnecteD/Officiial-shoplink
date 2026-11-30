@@ -24,19 +24,36 @@ const MallDirectory = () => {
       if (!product?._id || seen.has(String(product._id))) return false;
       seen.add(String(product._id));
       return true;
-    }).slice(0, 12);
+    });
   }, [allData, topData]);
-  const featuredProduct = products.length
-    ? products[activeProductIndex % products.length]
+  const productPhotos = useMemo(() => {
+    const photos = products.flatMap((product) => {
+      const images = [...new Set([product.image, ...(Array.isArray(product.images) ? product.images : [])]
+        .filter((image) => typeof image === "string" && image.trim()))];
+      return images.map((image) => ({ product, image }));
+    });
+    for (let index = photos.length - 1; index > 0; index -= 1) {
+      const randomIndex = Math.floor(Math.random() * (index + 1));
+      [photos[index], photos[randomIndex]] = [photos[randomIndex], photos[index]];
+    }
+    return photos;
+  }, [products]);
+  const featuredPhoto = productPhotos.length
+    ? productPhotos[activeProductIndex % productPhotos.length]
     : null;
+  const featuredProduct = featuredPhoto?.product;
 
   useEffect(() => {
-    if (products.length < 2) return undefined;
+    if (productPhotos.length < 2) return undefined;
     const timer = window.setInterval(() => {
-      setActiveProductIndex((index) => (index + 1) % products.length);
+      setActiveProductIndex((index) => (index + 1) % productPhotos.length);
     }, 5500);
     return () => window.clearInterval(timer);
-  }, [products.length]);
+  }, [productPhotos.length]);
+
+  useEffect(() => {
+    setActiveProductIndex((index) => productPhotos.length ? index % productPhotos.length : 0);
+  }, [productPhotos.length]);
 
   if (isLoading) return <main className="beast-mall-page"><Loader /></main>;
   if (isError) return <main className="beast-mall-page"><Message variant="danger">Malls could not be loaded. Please try again.</Message></main>;
@@ -50,9 +67,9 @@ const MallDirectory = () => {
         transition={{ duration: 0.65, ease: "easeOut" }}
         style={{ "--mall-accent": "#087f5b" }}
       >
-        {(featuredMall?.coverImage || featuredMall?.image || featuredProduct?.image) && (
+        {(featuredMall?.coverImage || featuredMall?.image || featuredPhoto?.image) && (
           <img
-            src={getOptimizedHeroImage(featuredMall?.coverImage || featuredMall?.image || featuredProduct?.image)}
+            src={getOptimizedHeroImage(featuredMall?.coverImage || featuredMall?.image || featuredPhoto?.image)}
             alt=""
             fetchPriority="high"
           />
@@ -62,11 +79,11 @@ const MallDirectory = () => {
           {featuredMall?.isFeaturedMall && <span className="mall-feature-ribbon">⚡ FEATURED</span>}
           <span className="mall-official-badge"><FaStar /> {featuredMall ? "OFFICIAL MALL 🏆" : "SHOPLINK LOCAL FINDS"}</span>
           <p className="mall-kicker">{featuredMall ? "A destination made for discovery" : "Independent shops. Real finds. Close to you."}</p>
-          <h1>{featuredMall ? <>Find your next<br />favourite place.</> : <>Malls are coming.<br />Great finds are here.</>}</h1>
+          <h1>{featuredMall ? <>Find your next<br />favourite place.</> : <>Malls<br />Find Gems here.</>}</h1>
           <p className="mall-directory-hero__description">
             {featuredMall
               ? "Explore ShopLink malls, their independent storefronts, and new finds in one place."
-              : "While new malls are being built, shop live products from local businesses and explore stores by location."}
+              : "While new malls are being built, shop live products from local businesses."}
           </p>
           <div className="mall-directory-hero__actions">
             <Link to="/shops/all" className="mall-primary-link">
@@ -92,18 +109,18 @@ const MallDirectory = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: .35 }}
             >
-              <img src={getOptimizedProductImage(featuredProduct.image, 180)} alt="" />
+              <img src={getOptimizedProductImage(featuredPhoto.image, 180)} alt="" />
               <span><small>LIVE FROM SHOPLINK SHOPS</small><strong>{featuredProduct.name}</strong><b>KES {Number(featuredProduct.price || 0).toLocaleString()}</b></span>
               <Link to={`/product/${featuredProduct._id}`} aria-label={`View ${featuredProduct.name}`}><FaArrowRight /></Link>
             </Motion.div>
           ) : (
             <div className="mall-live-stats"><span><strong>ShopLink</strong> local shopping</span><span>Discover stores and products by location</span></div>
           )}
-          {products.length > 1 && (
+          {productPhotos.length > 1 && (
             <div className="mall-directory-controls" aria-label="Featured product controls">
-              <button type="button" aria-label="Previous featured product" onClick={() => setActiveProductIndex((index) => (index - 1 + products.length) % products.length)}><FaArrowLeft /></button>
-              <span>{activeProductIndex + 1} / {products.length}</span>
-              <button type="button" aria-label="Next featured product" onClick={() => setActiveProductIndex((index) => (index + 1) % products.length)}><FaArrowRight /></button>
+              <button type="button" aria-label="Previous featured product" onClick={() => setActiveProductIndex((index) => (index - 1 + productPhotos.length) % productPhotos.length)}><FaArrowLeft /></button>
+              <span>{activeProductIndex + 1} / {productPhotos.length}</span>
+              <button type="button" aria-label="Next featured product" onClick={() => setActiveProductIndex((index) => (index + 1) % productPhotos.length)}><FaArrowRight /></button>
             </div>
           )}
         </div>
@@ -121,7 +138,7 @@ const MallDirectory = () => {
       {products.length > 0 && (
         <section className="mall-commerce-section" aria-label="Shop live products">
           <div className="mall-commerce-heading">
-            <div><p className="mall-kicker"><FaFire /> LIVE FROM LOCAL SHOPS</p><h2>Good finds, picked for you</h2></div>
+            <div><p className="mall-kicker"><FaFire /> LIVE FROM LOCAL SHOPS</p><h2>Great finds, picked for you</h2></div>
             <Link to="/shop">Browse all products <FaArrowRight /></Link>
           </div>
           <div className="mall-commerce-grid">

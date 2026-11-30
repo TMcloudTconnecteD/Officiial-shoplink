@@ -50,7 +50,17 @@ const HeroSection = () => {
 
   return (
     <section className="hero-section">
-      <div className="hero-background" />
+      <div className="hero-background" aria-hidden="true">
+        {featuredProducts.map((product, index) => (
+          <img
+            key={product._id}
+            className="hero-background__image"
+            src={getOptimizedProductImage(product.image, 1400)}
+            alt=""
+            style={{ "--hero-image-delay": `${index * -5}s` }}
+          />
+        ))}
+      </div>
       <div className="hero-content">
         <div className="hero-text">
           <h1 className="hero-title">Find anything near you in seconds.</h1>

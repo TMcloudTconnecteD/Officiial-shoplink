@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { FaArrowLeft, FaArrowRight, FaFire, FaMapMarkerAlt, FaStar, FaStore } from "react-icons/fa";
 import Loader from "../../components/Loader.jsx";
 import Message from "../../components/Message.jsx";
-import ProductCard from "../products/ProductCard.jsx";
+import ProductFeedCard from "../products/ProductFeedCard.jsx";
 import { useAllProductsQuery } from "../../redux/Api/productApiSlice.js";
 import { useFetchCategoriesQuery } from "../../redux/Api/categoryApiSlice.js";
 import { useGetMallOverviewQuery } from "../../redux/Api/shopApiSlice.js";
@@ -234,7 +234,7 @@ const Mall = () => {
 
           {sortedProducts.length ? (
             <div className="mall-products-grid">
-              {sortedProducts.map((product) => <ProductCard key={product._id} p={product} />)}
+              {sortedProducts.map((product) => <ProductFeedCard key={product._id} product={product} />)}
             </div>
           ) : (
             <p className="mall-empty-copy">No products match this category yet.</p>

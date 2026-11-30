@@ -1,4 +1,11 @@
 :root {
+  --shoplink-brand-teal: #0f5c5e;
+  --shoplink-brand-teal-deep: #0a3d3f;
+  --shoplink-brand-green: #3dbe7a;
+  --shoplink-brand-amber: #f2a33a;
+  --shoplink-brand-warm: #fbe6c2;
+  --shoplink-brand-offwhite: #eef3f2;
+  --shoplink-brand-border: #d5e2e0;
   --shoplink-primary: #0f766e;
   --shoplink-primary-strong: #115e59;
   --shoplink-primary-soft: #d9f7f3;

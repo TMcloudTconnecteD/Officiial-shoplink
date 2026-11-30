@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { FaStar } from "react-icons/fa";
+import { Link } from "react-router-dom";
 import { useGetFreshDropsQuery, useGetPromoSettingsQuery, useLogPromoEventMutation } from "../../redux/Api/marketingApiSlice";
 import PromoProductCard from "./PromoProductCard";
 import { promoEnabled, reportPromoEvent } from "./marketingUtils";
@@ -42,15 +43,26 @@ const FreshDropsCarousel = () => {
         </div>
         <span className="marketing-section__note">Just added to the marketplace</span>
       </div>
-      <div
-        className="marketing-product-rail"
-        ref={railRef}
-        onTouchStart={(event) => { event.currentTarget.dataset.touching = "true"; }}
-        onTouchEnd={(event) => { event.currentTarget.dataset.touching = "false"; }}
-      >
-        {products.map((product) => (
-          <PromoProductCard key={product._id} product={product} module="freshDrops" variant="fresh" />
-        ))}
+      <div className="marketing-fresh-layout">
+        <div
+          className="marketing-product-rail"
+          ref={railRef}
+          onTouchStart={(event) => { event.currentTarget.dataset.touching = "true"; }}
+          onTouchEnd={(event) => { event.currentTarget.dataset.touching = "false"; }}
+        >
+          {products.map((product) => (
+            <PromoProductCard key={product._id} product={product} module="freshDrops" variant="fresh" />
+          ))}
+        </div>
+        <aside className="marketing-fresh-discovery" aria-label="Explore the ShopLink marketplace">
+          <div className="marketing-fresh-discovery__content">
+            <span className="marketing-fresh-discovery__eyebrow">Good finds, close by</span>
+            <h3>There’s more to discover.</h3>
+            <p>Explore products from shops across the ShopLink marketplace.</p>
+            <Link to="/shop">Explore the marketplace <span aria-hidden="true">→</span></Link>
+          </div>
+          <span className="marketing-fresh-discovery__orbit" aria-hidden="true" />
+        </aside>
       </div>
     </section>
   );

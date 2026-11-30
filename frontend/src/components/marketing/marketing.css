@@ -795,6 +795,14 @@
   font-size: 0.75rem;
 }
 
+.marketing-fresh-layout {
+  display: block;
+}
+
+.marketing-fresh-discovery {
+  display: none;
+}
+
 .marketing-section--new-arrivals .marketing-product-rail {
   grid-auto-columns: clamp(12rem, 22vw, 17rem);
   gap: clamp(0.75rem, 1.5vw, 1rem);
@@ -855,6 +863,118 @@
   font-size: 0.8125rem;
 }
 
+@media (min-width: 681px) {
+  .marketing-fresh-layout {
+    display: flex;
+    min-width: 0;
+    align-items: stretch;
+    gap: clamp(1rem, 2vw, 1.5rem);
+  }
+
+  .marketing-section--new-arrivals .marketing-product-rail {
+    width: max-content;
+    max-width: 64%;
+    flex: 0 1 auto;
+    align-content: start;
+  }
+
+  .marketing-fresh-discovery {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 15rem;
+    flex: 1 1 0;
+    align-items: center;
+    overflow: hidden;
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    color: #fff;
+    background:
+      radial-gradient(circle at 100% 0%, rgb(61 190 122 / 32%), transparent 48%),
+      linear-gradient(135deg, var(--shoplink-brand-teal), var(--shoplink-brand-teal-deep));
+    border-radius: 1.25rem;
+  }
+
+  .marketing-fresh-discovery__content {
+    position: relative;
+    z-index: 1;
+    max-width: 27rem;
+  }
+
+  .marketing-fresh-discovery__eyebrow {
+    color: #bcebd2;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .marketing-fresh-discovery h3 {
+    max-width: 15ch;
+    margin: 0.5rem 0;
+    color: #fff;
+    font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+    font-weight: 750;
+    letter-spacing: -0.04em;
+    line-height: 1.08;
+  }
+
+  .marketing-fresh-discovery p {
+    max-width: 34ch;
+    margin: 0 0 1.25rem;
+    color: #e2f1e9;
+    font-size: clamp(0.875rem, 1.2vw, 1rem);
+    line-height: 1.55;
+  }
+
+  .marketing-fresh-discovery a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.625rem 1rem;
+    color: var(--shoplink-brand-teal-deep);
+    background: var(--shoplink-brand-amber);
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 750;
+    text-decoration: none;
+    transition: transform 180ms ease;
+  }
+
+  .marketing-fresh-discovery a:hover {
+    transform: translateY(-2px);
+  }
+
+  .marketing-fresh-discovery a:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+  }
+
+  .marketing-fresh-discovery a span {
+    font-size: 1.15rem;
+    line-height: 1;
+    transition: transform 180ms ease;
+  }
+
+  .marketing-fresh-discovery a:hover span {
+    transform: translateX(3px);
+  }
+
+  .marketing-fresh-discovery__orbit {
+    position: absolute;
+    right: -3.5rem;
+    bottom: -7rem;
+    width: clamp(12rem, 25vw, 20rem);
+    aspect-ratio: 1;
+    border: 1px solid rgb(255 255 255 / 15%);
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 1.5rem rgb(255 255 255 / 4%),
+      0 0 0 3rem rgb(255 255 255 / 3%);
+    pointer-events: none;
+  }
+}
+
 @media (max-width: 680px) {
   .marketing-section--new-arrivals {
     width: min(calc(100% - 1.25rem), 80rem);
@@ -873,14 +993,25 @@
   .marketing-section--new-arrivals .marketing-product-rail {
     grid-auto-columns: minmax(10.5rem, 72vw);
   }
+
+  .marketing-fresh-discovery {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marketing-section--new-arrivals .marketing-product-card--fresh {
+  .marketing-section--new-arrivals .marketing-product-card--fresh,
+  .marketing-fresh-discovery a,
+  .marketing-fresh-discovery a span {
     transition: none;
   }
 
   .marketing-section--new-arrivals .marketing-product-card--fresh:hover {
+    transform: none;
+  }
+
+  .marketing-fresh-discovery a:hover,
+  .marketing-fresh-discovery a:hover span {
     transform: none;
   }
 }

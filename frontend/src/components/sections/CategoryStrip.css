@@ -1,6 +1,6 @@
 .dl-cat-section {
   width: min(calc(100% - 2rem), 80rem);
-  margin: clamp(2.5rem, 5vw, 4rem) auto;
+  margin: clamp(2rem, 4vw, 3rem) auto;
   color: var(--shoplink-brand-teal-deep);
   font-family: var(--shoplink-font-sans);
 }
@@ -33,7 +33,7 @@
 .dl-cat-title {
   margin: 0.375rem 0 0;
   color: var(--shoplink-brand-teal-deep);
-  font-size: clamp(1.75rem, 3.8vw, 2.5rem);
+  font-size: clamp(1.625rem, 3.2vw, 2.125rem);
   font-weight: 700;
   letter-spacing: -0.045em;
   line-height: 1.08;
@@ -125,11 +125,11 @@
   display: block;
   width: 100%;
   min-width: 0;
-  min-height: clamp(13.5rem, 20vw, 17rem);
-  aspect-ratio: 1.5 / 1;
+  min-height: clamp(10rem, 15vw, 13rem);
+  aspect-ratio: 1.9 / 1;
   overflow: hidden;
   isolation: isolate;
-  padding: clamp(1rem, 2vw, 1.5rem);
+  padding: clamp(0.875rem, 1.6vw, 1.25rem);
   border: 1px solid var(--shoplink-brand-border);
   border-radius: 1.5rem;
   color: var(--shoplink-brand-teal-deep);
@@ -202,7 +202,7 @@
   max-width: 100%;
   overflow: hidden;
   color: currentColor;
-  font-size: clamp(1.125rem, 1.8vw, 1.5rem);
+  font-size: clamp(1.0625rem, 1.6vw, 1.35rem);
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.2;
@@ -213,11 +213,11 @@
 
 .dl-cat-card__button {
   display: inline-flex;
-  min-height: 2.75rem;
+  min-height: 2.5rem;
   align-items: center;
   gap: 0.5rem;
-  margin-top: 1rem;
-  padding: 0.625rem 1rem;
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.875rem;
   border-radius: 999px;
   color: var(--shoplink-brand-teal-deep);
   background: var(--shoplink-brand-amber);
@@ -250,8 +250,8 @@
   right: clamp(0.5rem, 1.5vw, 1rem);
   bottom: 0;
   display: grid;
-  width: min(42%, 13rem);
-  height: 88%;
+  width: min(38%, 11rem);
+  height: 80%;
   place-items: end center;
   overflow: hidden;
   aspect-ratio: 1 / 1;
@@ -369,7 +369,7 @@
 @media (max-width: 639px) {
   .dl-cat-section {
     width: min(calc(100% - 1.25rem), 80rem);
-    margin-block: 2.25rem;
+    margin-block: 1.75rem;
   }
 
   .dl-cat-heading {
@@ -378,7 +378,7 @@
   }
 
   .dl-cat-view-all {
-    min-height: 2.75rem;
+    min-height: 2.5rem;
     margin-top: 1.5rem;
     gap: 0.375rem;
     font-size: clamp(0.6875rem, 3.2vw, 0.8125rem);
@@ -410,14 +410,14 @@
   .dl-cat-card--layout-medium-alt,
   .dl-cat-card--layout-wide-alt {
     grid-column: span 1;
-    min-height: 12rem;
+    min-height: 10.5rem;
     aspect-ratio: auto;
-    padding: 0.875rem;
+    padding: 0.75rem;
     border-radius: 1.5rem;
   }
 
   .dl-cat-card--layout-wide:first-child {
-    min-height: 12.5rem;
+    min-height: 11rem;
   }
 
   .dl-cat-card__content {
@@ -429,17 +429,17 @@
   }
 
   .dl-cat-card__button {
-    min-height: 2.75rem;
+    min-height: 2.5rem;
     gap: 0.375rem;
-    margin-top: 0.75rem;
-    padding-inline: 0.75rem;
+    margin-top: 0.625rem;
+    padding-inline: 0.6875rem;
     font-size: 0.8125rem;
   }
 
   .dl-cat-card__image-wrap {
     right: 0.5rem;
-    width: 36%;
-    height: 76%;
+    width: 34%;
+    height: 74%;
   }
 
   .dl-cat-card__image-fallback {

@@ -11,6 +11,33 @@
   margin-bottom: 1rem;
 }
 
+.marketing-section__title {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.marketing-section__icon,
+.home-section-icon {
+  display: grid;
+  flex: 0 0 2.8rem;
+  width: 2.8rem;
+  height: 2.8rem;
+  place-items: center;
+  border-radius: 0.9rem;
+  font-size: 1rem;
+}
+
+.marketing-section__icon--trending {
+  color: #a64c16;
+  background: #fff0e4;
+}
+
+.marketing-section__icon--new {
+  color: #815d10;
+  background: #fff5d9;
+}
+
 .marketing-section__heading h2,
 .marketing-spotlight h2,
 .marketing-delight h2 {
@@ -21,7 +48,16 @@
   letter-spacing: -0.035em;
 }
 
+.marketing-section__subtitle {
+  margin: 0.2rem 0 0;
+  color: #65756e;
+  font-size: 0.82rem;
+}
+
 .marketing-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   color: #13745b;
   font-size: 0.7rem;
   font-weight: 800;
@@ -37,7 +73,7 @@
 
 .marketing-product-rail {
   display: grid;
-  grid-auto-columns: minmax(9.5rem, 15rem);
+  grid-auto-columns: minmax(10.5rem, 15.5rem);
   grid-auto-flow: column;
   gap: 1rem;
   overflow-x: auto;
@@ -46,6 +82,7 @@
   scroll-behavior: smooth;
   scroll-snap-type: x mandatory;
   scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 
 .marketing-product-grid {
@@ -71,6 +108,11 @@
 .marketing-product-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 12px 30px rgb(22 46 36 / 12%);
+}
+
+.marketing-product-card:focus-visible {
+  outline: 3px solid #87c6a5;
+  outline-offset: 3px;
 }
 
 .marketing-product-card__media {
@@ -125,6 +167,41 @@
   font-weight: 800;
 }
 
+.marketing-section--trending .marketing-product-card__media {
+  aspect-ratio: 1 / 0.82;
+}
+
+.marketing-product-card--fresh {
+  background: #fbfaf6;
+  border-color: #ece9dc;
+  border-radius: 1.2rem;
+  box-shadow: 0 10px 24px rgb(74 64 37 / 7%);
+}
+
+.marketing-product-card--fresh .marketing-product-card__media {
+  aspect-ratio: 1 / 1;
+  background: #f3efe3;
+}
+
+.marketing-product-card--fresh .marketing-product-card__body {
+  gap: 0.4rem;
+  padding: 0.85rem;
+}
+
+.marketing-product-card--fresh .marketing-product-card__body strong {
+  font-size: 0.92rem;
+}
+
+.marketing-product-card--fresh .marketing-product-card__price {
+  justify-self: start;
+  margin-top: 0.1rem;
+  padding: 0.28rem 0.5rem;
+  color: #6a571d;
+  background: #f5eccb;
+  border-radius: 0.45rem;
+  font-size: 0.78rem;
+}
+
 .marketing-spotlight {
   position: relative;
   display: flex;
@@ -165,6 +242,10 @@
   color: #c1e9d8;
 }
 
+.marketing-spotlight .marketing-eyebrow svg {
+  font-size: 0.9rem;
+}
+
 .marketing-spotlight h2 {
   color: #fff;
   font-size: clamp(1.8rem, 5vw, 2.8rem);
@@ -187,6 +268,16 @@
   border-radius: 0.7rem;
   font-weight: 750;
   text-decoration: none;
+}
+
+.marketing-spotlight a {
+  gap: 0.55rem;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.marketing-spotlight a:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 16%);
 }
 
 .marketing-referral-ribbon {
@@ -612,8 +703,18 @@
   }
 
   .marketing-product-rail {
-    grid-auto-columns: minmax(9.5rem, 42vw);
+    grid-auto-columns: minmax(9.5rem, 44vw);
     gap: 0.7rem;
+  }
+
+  .marketing-section__title {
+    align-items: flex-start;
+  }
+
+  .marketing-section__icon {
+    flex-basis: 2.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
   }
 
   .marketing-referral-ribbon,
@@ -646,7 +747,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marketing-product-card {
+  .marketing-product-card,
+  .marketing-spotlight a {
     transition: none;
   }
 }

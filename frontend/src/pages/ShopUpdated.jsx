@@ -13,7 +13,6 @@ import Loader from "../components/Loader";
 import ProductCard from "../pages/products/ProductCard";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import HeaderUpdated from "../components/HeaderUpdated";
 import { FaArrowRight, FaBolt, FaSearch, FaStore, FaTag } from "react-icons/fa";
 import { getOptimizedProductImage } from "../utils/imageOptimization";
 import { useGetPromoSettingsQuery } from "../redux/Api/marketingApiSlice";
@@ -216,10 +215,6 @@ const ShopUpdated = () => {
 
   return (
     <div className="shop-catalog-page">
-      <div className="fixed top-0 left-0 right-0 z-50">
-        <HeaderUpdated />
-      </div>
-
       <main className="shop-catalog-page__content">
         <div className="shop-catalog-page__shell">
           <section className="shop-catalog-hero">

@@ -7,6 +7,7 @@ import {
 } from "../../redux/Api/riderApiSlice.js";
 import { useSelector } from "react-redux";
 import AdminMenu from "./AdminMenu";
+import { getRiderVehicleOption } from "../../utils/riderVehicleTypes.js";
 
 const RiderApplications = () => {
   const { userInfo } = useSelector((state) => state.auth);
@@ -88,7 +89,10 @@ const RiderApplications = () => {
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
-        {applications.map((application) => (
+        {applications.map((application) => {
+          const vehicle = getRiderVehicleOption(application.vehicleType);
+          const VehicleIcon = vehicle.Icon;
+          return (
           <article key={application._id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -107,7 +111,19 @@ const RiderApplications = () => {
             <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
               <div><dt className="text-slate-500">Phone</dt><dd className="font-semibold text-slate-800">{application.phone}</dd></div>
               <div><dt className="text-slate-500">Area</dt><dd className="font-semibold text-slate-800">{application.location}</dd></div>
-              <div><dt className="text-slate-500">Vehicle</dt><dd className="font-semibold text-slate-800">{application.vehicleType}</dd></div>
+              <div>
+                <dt className="text-slate-500">Vehicle</dt>
+                <dd className="mt-1 flex items-center gap-2 font-semibold text-slate-800">
+                  <span
+                    className="grid h-8 w-8 place-items-center rounded-lg"
+                    style={{ color: vehicle.color, backgroundColor: vehicle.background }}
+                    aria-hidden="true"
+                  >
+                    <VehicleIcon />
+                  </span>
+                  {application.vehicleType}
+                </dd>
+              </div>
               {application.plateNumber && <div><dt className="text-slate-500">Plate</dt><dd className="font-semibold text-slate-800">{application.plateNumber}</dd></div>}
               {application.experience && <div className="col-span-2"><dt className="text-slate-500">Experience</dt><dd className="font-semibold text-slate-800">{application.experience}</dd></div>}
               <div className="col-span-2"><dt className="text-slate-500">Applied</dt><dd className="font-semibold text-slate-800">{new Date(application.createdAt).toLocaleString()}</dd></div>
@@ -177,7 +193,8 @@ const RiderApplications = () => {
               </section>
             )}
           </article>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

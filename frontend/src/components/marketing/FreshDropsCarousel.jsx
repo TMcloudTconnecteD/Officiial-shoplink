@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { FaStar } from "react-icons/fa";
 import { useGetFreshDropsQuery, useGetPromoSettingsQuery, useLogPromoEventMutation } from "../../redux/Api/marketingApiSlice";
 import PromoProductCard from "./PromoProductCard";
 import { promoEnabled, reportPromoEvent } from "./marketingUtils";
@@ -29,13 +30,17 @@ const FreshDropsCarousel = () => {
   if (!promoEnabled(settings, "freshDrops") || !products.length) return null;
 
   return (
-    <section className="marketing-section" aria-label="New products">
+    <section className="marketing-section marketing-section--new-arrivals" aria-label="New arrivals">
       <div className="marketing-section__heading">
-        <div>
-          <span className="marketing-eyebrow">Just arrived</span>
-          <h2>New on ShopLink today</h2>
+        <div className="marketing-section__title">
+          <span className="marketing-section__icon marketing-section__icon--new"><FaStar aria-hidden="true" /></span>
+          <div>
+            <span className="marketing-eyebrow">New in</span>
+            <h2>New Arrivals</h2>
+            <p className="marketing-section__subtitle">Fresh drops from shops across ShopLink.</p>
+          </div>
         </div>
-        <span className="marketing-section__note">Fresh finds from shops across ShopLink</span>
+        <span className="marketing-section__note">Just added to the marketplace</span>
       </div>
       <div
         className="marketing-product-rail"
@@ -43,7 +48,9 @@ const FreshDropsCarousel = () => {
         onTouchStart={(event) => { event.currentTarget.dataset.touching = "true"; }}
         onTouchEnd={(event) => { event.currentTarget.dataset.touching = "false"; }}
       >
-        {products.map((product) => <PromoProductCard key={product._id} product={product} module="freshDrops" />)}
+        {products.map((product) => (
+          <PromoProductCard key={product._id} product={product} module="freshDrops" variant="fresh" />
+        ))}
       </div>
     </section>
   );

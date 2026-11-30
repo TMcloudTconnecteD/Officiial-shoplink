@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { FaFire } from "react-icons/fa";
 import { useGetPromoSettingsQuery, useGetTrendingProductsQuery, useLogPromoEventMutation } from "../../redux/Api/marketingApiSlice";
 import PromoProductCard from "./PromoProductCard";
 import { promoEnabled, reportPromoEvent } from "./marketingUtils";
@@ -16,15 +17,19 @@ const TrendingNowStrip = () => {
   if (!enabled || !products.length) return null;
 
   return (
-    <section className="marketing-section" aria-label="Popular this week">
+    <section className="marketing-section marketing-section--trending" aria-label="Trending products">
       <div className="marketing-section__heading">
-        <div>
-          <span className="marketing-eyebrow">The crowd agrees</span>
-          <h2>Most ordered this week</h2>
+        <div className="marketing-section__title">
+          <span className="marketing-section__icon marketing-section__icon--trending"><FaFire aria-hidden="true" /></span>
+          <div>
+            <span className="marketing-eyebrow">Trending</span>
+            <h2>Trending now</h2>
+            <p className="marketing-section__subtitle">Top orders from the last seven days.</p>
+          </div>
         </div>
-        <span className="marketing-section__note">Real orders from the last 7 days</span>
+        <span className="marketing-section__note">Top demand · last 7 days</span>
       </div>
-      <div className="marketing-product-grid">
+      <div className="marketing-product-rail">
         {products.slice(0, 8).map((product) => (
           <PromoProductCard
             key={product._id}

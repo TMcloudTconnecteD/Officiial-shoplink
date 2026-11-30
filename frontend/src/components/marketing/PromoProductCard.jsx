@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useLogPromoEventMutation } from "../../redux/Api/marketingApiSlice";
 import { reportPromoEvent } from "./marketingUtils";
 
-const PromoProductCard = ({ product, module, badge }) => {
+const PromoProductCard = ({ product, module, badge, variant = "default" }) => {
   const [logEvent] = useLogPromoEventMutation();
   const productId = product?._id;
   const shop = typeof product?.shop === "object" ? product.shop : null;
@@ -12,7 +12,7 @@ const PromoProductCard = ({ product, module, badge }) => {
   return (
     <Link
       to={`/product/${productId}`}
-      className="marketing-product-card"
+      className={`marketing-product-card${variant !== "default" ? ` marketing-product-card--${variant}` : ""}`}
       onClick={() => reportPromoEvent(logEvent, module, "click", { product: productId, shop: shop?._id })}
     >
       <div className="marketing-product-card__media">

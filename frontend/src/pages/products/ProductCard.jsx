@@ -17,57 +17,50 @@ const ProductCard = ({ p }) => {
   };
 
   return (
-    <article className="rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-transform hover:scale-[1.03] bg-white dark:bg-zinc-900">
-      {/* IMAGE */}
-      <div className="relative w-full">
+    <article className="catalog-product-card">
+      <div className="catalog-product-card__media">
         <Link to={`/product/${p._id}`} state={{ fromShop: p.shop?._id }}>
           <img
             src={getOptimizedProductImage(p.image, 400)}
             alt={p.name}
             loading="lazy"
             decoding="async"
-            className="w-full h-44 sm:h-56 md:h-72 lg:h-80 object-cover rounded-t-2xl transition-transform hover:scale-105"
           />
         </Link>
 
-        {/* Brand Tag */}
-        <span className="absolute top-3 left-3 px-3 py-1 rounded-full text-xs bg-white/80 dark:bg-zinc-800/70 text-zinc-900 dark:text-zinc-100 font-semibold">
+        <span className="catalog-product-card__brand">
           {p.brand}
         </span>
 
-        {/* Heart Icon */}
-        <div className="absolute top-3 right-3">
+        <div className="catalog-product-card__favorite">
           <HeartIcon product={p} />
         </div>
       </div>
 
-      {/* DETAILS */}
-      <div className="p-4 ">
+      <div className="catalog-product-card__details">
         <Link to={`/product/${p._id}`} state={{ fromShop: p.shop?._id }}>
-          <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-100 truncate">
+          <h3 className="catalog-product-card__name">
             {p.name}
           </h3>
         </Link>
 
-        <p className="text-sm text-zinc-600 dark:text-zinc-300 mt-1 line-clamp-2">
-          {p.description || "Amazing product you’ll love!"}
+        <p className="catalog-product-card__description">
+          {p.description || "A quality find from a ShopLink seller."}
         </p>
 
-        <div className="mt-4 flex items-center justify-between">
-          <div>
-            <div className="text-2xl font-bold text-emerald-600">
-              KES {p.price?.toLocaleString()}
-            </div>
-            <div className="text-xs text-zinc-500 dark:text-zinc-400">
-              In stock: {p.inStock}
-            </div>
+        <div className="catalog-product-card__footer">
+          <div className="catalog-product-card__price-wrap">
+            <strong>KES {Number(p.price || 0).toLocaleString()}</strong>
+            <span>{Number(p.inStock || 0)} in stock</span>
           </div>
 
           <button
+            type="button"
             onClick={() => addToCartHandler(p)}
-            className="p-3 rounded-full bg-emerald-500 text-white hover:bg-emerald-600 transition shadow"
+            className="catalog-product-card__add"
+            aria-label={`Add ${p.name} to cart`}
           >
-            <AiOutlineShoppingCart />
+            <AiOutlineShoppingCart aria-hidden="true" />
           </button>
         </div>
       </div>

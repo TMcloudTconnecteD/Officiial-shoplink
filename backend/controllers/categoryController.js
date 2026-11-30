@@ -6,7 +6,7 @@ import Shop from "../models/shopModel.js"; // Imported Shop model
 // Create a Category (unchanged)
 const createCategory = asyncHandler(async (req, res) => {
     try {
-        const { name } = req.body;
+        const { name, icon } = req.body;
         console.log(name)
 
         if (!name) {
@@ -16,7 +16,7 @@ const createCategory = asyncHandler(async (req, res) => {
         if (existingCategory) {
             return res.json({ error: "Category already exists" })
         }
-        const category = await new Category({ name }).save()
+        const category = await new Category({ name, icon: icon || "FaBox" }).save()
         res.json(category)
 
     } catch (error) {
@@ -28,7 +28,7 @@ const createCategory = asyncHandler(async (req, res) => {
 // Update a Category (unchanged)
 const updateCategory = asyncHandler(async (req, res) => {
     try {
-        const { name } = req.body;
+        const { name, icon } = req.body;
         const { categoryId } = req.params;
         const category = await Category.findOne({ _id: categoryId })
 
@@ -36,6 +36,7 @@ const updateCategory = asyncHandler(async (req, res) => {
             return res.status(404).json({ error: "Category not found" })
         }
         category.name = name;
+        if (typeof icon === "string") category.icon = icon;
         const updatedCategory = await category.save();
         res.json(updatedCategory)
 

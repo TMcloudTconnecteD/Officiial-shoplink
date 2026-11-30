@@ -1,5 +1,13 @@
 import mongoose from "mongoose";
 
+export const RIDER_VEHICLE_TYPES = [
+  "Motorbike",
+  "Bicycle",
+  "On foot",
+  "Light vehicle",
+  "Heavy vehicle",
+];
+
 const riderSchema = new mongoose.Schema(
   {
     user: {
@@ -11,7 +19,7 @@ const riderSchema = new mongoose.Schema(
     fullName: { type: String, required: true, trim: true },
     phone: { type: String, required: true, trim: true },
     location: { type: String, required: true, trim: true },
-    vehicleType: { type: String, required: true, enum: ["Motorbike", "Bicycle", "On foot"] },
+    vehicleType: { type: String, required: true, enum: RIDER_VEHICLE_TYPES },
     plateNumber: { type: String, trim: true, default: "" },
     experience: { type: String, trim: true, default: "" },
     status: {

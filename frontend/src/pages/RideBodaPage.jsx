@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { FaBicycle, FaMotorcycle, FaPhone, FaWhatsapp } from "react-icons/fa";
+import { FaMotorcycle, FaPhone, FaWhatsapp } from "react-icons/fa";
 import { toast } from "react-toastify";
 import {
   useApplyAsRiderMutation,
@@ -9,6 +9,7 @@ import {
   useGetMyRiderApplicationQuery,
   useSubmitRiderAppealMutation,
 } from "../redux/Api/riderApiSlice.js";
+import { getRiderVehicleOption, RIDER_VEHICLE_OPTIONS } from "../utils/riderVehicleTypes.js";
 
 const initialForm = {
   fullName: "",
@@ -115,32 +116,41 @@ const RideBodaPage = () => {
               <p role="alert" className="py-8 text-center text-rose-700">Riders could not be loaded. Please try again shortly.</p>
             ) : riders.length === 0 ? (
               <div className="rounded-2xl bg-slate-50 px-5 py-8 text-center">
-                <FaMotorcycle className="mx-auto text-3xl text-emerald-700" />
+                <FaMotorcycle className="mx-auto text-3xl text-emerald-700" aria-hidden="true" />
                 <p className="mt-3 font-semibold text-slate-800">No riders are listed yet.</p>
                 <p className="mt-1 text-sm text-slate-500">Apply below and be among the first trusted riders on campus.</p>
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {riders.map((rider) => (
-                  <article key={rider._id} className={`rounded-2xl border p-5 transition-colors ${selectedRiderId === rider._id ? "border-emerald-500 bg-emerald-50" : "border-slate-200 bg-white"}`}>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800">
-                        {rider.vehicleType === "Bicycle" ? <FaBicycle /> : <FaMotorcycle />}
+                {riders.map((rider) => {
+                  const vehicle = getRiderVehicleOption(rider.vehicleType);
+                  const VehicleIcon = vehicle.Icon;
+                  return (
+                    <article key={rider._id} className={`rounded-2xl border p-5 transition-colors ${selectedRiderId === rider._id ? "border-emerald-500 bg-emerald-50" : "border-slate-200 bg-white"}`}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div
+                          className="flex h-11 w-11 items-center justify-center rounded-2xl"
+                          style={{ color: vehicle.color, backgroundColor: vehicle.background }}
+                          aria-label={vehicle.label}
+                          title={vehicle.label}
+                        >
+                          <VehicleIcon className="text-xl" aria-hidden="true" />
+                        </div>
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">Approved</span>
                       </div>
-                      <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">Approved</span>
-                    </div>
-                    <h3 className="mt-4 text-lg font-bold text-slate-900">{rider.fullName}</h3>
-                    <p className="mt-1 text-sm text-slate-600">{rider.vehicleType} · {rider.location}</p>
-                    {rider.plateNumber && <p className="mt-1 text-xs text-slate-500">Plate {rider.plateNumber}</p>}
-                    <button
-                      type="button"
-                      onClick={() => setSelectedRiderId(rider._id)}
-                      className="mt-4 w-full rounded-xl border border-emerald-700 px-4 py-2.5 font-bold text-emerald-800 transition-colors hover:bg-emerald-700 hover:text-white"
-                    >
-                      {selectedRiderId === rider._id ? "Selected rider" : "Choose this rider"}
-                    </button>
-                  </article>
-                ))}
+                      <h3 className="mt-4 text-lg font-bold text-slate-900">{rider.fullName}</h3>
+                      <p className="mt-1 text-sm text-slate-600">{vehicle.label} · {rider.location}</p>
+                      {rider.plateNumber && <p className="mt-1 text-xs text-slate-500">Plate {rider.plateNumber}</p>}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedRiderId(rider._id)}
+                        className="mt-4 w-full rounded-xl border border-emerald-700 px-4 py-2.5 font-bold text-emerald-800 transition-colors hover:bg-emerald-700 hover:text-white"
+                      >
+                        {selectedRiderId === rider._id ? "Selected rider" : "Choose this rider"}
+                      </button>
+                    </article>
+                  );
+                })}
               </div>
             )}
 
@@ -164,7 +174,7 @@ const RideBodaPage = () => {
 
           <section aria-labelledby="apply-rider-heading" className="mt-7 grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
             <div className="rounded-3xl bg-slate-900 p-6 text-white md:p-8">
-              <FaMotorcycle className="text-3xl text-emerald-300" />
+              <FaMotorcycle className="text-3xl text-emerald-300" aria-hidden="true" />
               <h2 id="apply-rider-heading" className="mt-4 text-2xl font-black">Ride with us</h2>
               <p className="mt-3 text-sm leading-6 text-slate-300">
                 Join the campus rider network. Admins review every application before a rider profile appears publicly.
@@ -259,15 +269,39 @@ const RideBodaPage = () => {
                     Campus / area
                     <input required name="location" value={form.location} onChange={updateForm} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5" placeholder="e.g. Main campus" />
                   </label>
-                  <label className="text-sm font-semibold text-slate-700">
-                    Vehicle
-                    <select name="vehicleType" value={form.vehicleType} onChange={updateForm} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5">
-                      <option>Motorbike</option>
-                      <option>Bicycle</option>
-                      <option>On foot</option>
-                    </select>
-                  </label>
-                  {form.vehicleType === "Motorbike" && (
+                  <fieldset className="sm:col-span-2">
+                    <legend className="text-sm font-semibold text-slate-700">How will you deliver?</legend>
+                    <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                      {RIDER_VEHICLE_OPTIONS.map((vehicle) => {
+                        const VehicleIcon = vehicle.Icon;
+                        const selected = form.vehicleType === vehicle.value;
+                        return (
+                          <label
+                            key={vehicle.value}
+                            className={`cursor-pointer rounded-2xl border p-3 transition-all ${selected ? "border-emerald-600 bg-emerald-50 shadow-sm" : "border-slate-200 bg-white hover:border-slate-300"}`}
+                          >
+                            <input
+                              className="sr-only"
+                              type="radio"
+                              name="vehicleType"
+                              value={vehicle.value}
+                              checked={selected}
+                              onChange={updateForm}
+                            />
+                            <span
+                              className="grid h-10 w-10 place-items-center rounded-xl"
+                              style={{ color: vehicle.color, backgroundColor: vehicle.background }}
+                            >
+                              <VehicleIcon className="text-xl" aria-hidden="true" />
+                            </span>
+                            <strong className="mt-2 block text-sm text-slate-800">{vehicle.label}</strong>
+                            <span className="mt-1 block text-xs leading-snug text-slate-500">{vehicle.description}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                  {["Motorbike", "Light vehicle", "Heavy vehicle"].includes(form.vehicleType) && (
                     <label className="text-sm font-semibold text-slate-700">
                       Number plate (optional)
                       <input name="plateNumber" value={form.plateNumber} onChange={updateForm} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5" />

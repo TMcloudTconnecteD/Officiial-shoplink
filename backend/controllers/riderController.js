@@ -1,4 +1,4 @@
-import Rider from "../models/riderModel.js";
+import Rider, { RIDER_VEHICLE_TYPES } from "../models/riderModel.js";
 import User from "../models/userModel.js";
 import {
   notifyAdmins,
@@ -44,7 +44,7 @@ const applyAsRider = async (req, res) => {
       typeof fullName !== "string" || !fullName.trim()
       || typeof phone !== "string" || !phone.trim()
       || typeof location !== "string" || !location.trim()
-      || !["Motorbike", "Bicycle", "On foot"].includes(vehicleType)
+      || !RIDER_VEHICLE_TYPES.includes(vehicleType)
     ) {
       return res.status(400).json({ message: "Name, phone, location, and vehicle type are required" });
     }

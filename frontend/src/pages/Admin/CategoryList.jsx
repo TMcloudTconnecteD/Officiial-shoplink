@@ -1,145 +1,181 @@
-import React, { useState } from 'react'
-import { toast } from 'react-toastify';
-import { useCreateCategoryMutation, useDeleteCategoryMutation, useFetchCategoriesQuery, useUpdateCategoryMutation } from '../../redux/Api/categoryApiSlice';
-import CategoryForm from '../../components/CategoryForm';
-import Modal from '../../components/Modal';
-import AdminMenu from './AdminMenu';
-
-
+import { useState } from "react";
+import { FaPencilAlt, FaTrashAlt } from "react-icons/fa";
+import { toast } from "react-toastify";
+import {
+  useCreateCategoryMutation,
+  useDeleteCategoryMutation,
+  useFetchCategoriesQuery,
+  useUpdateCategoryMutation,
+} from "../../redux/Api/categoryApiSlice";
+import CategoryForm from "../../components/CategoryForm";
+import Modal from "../../components/Modal";
+import AdminMenu from "./AdminMenu";
+import {
+  CATEGORY_ICON_COLORS,
+  CATEGORY_ICON_MAP,
+  getCategoryIconKey,
+} from "../../utils/categoryIcons";
 
 const CategoryList = () => {
- const {data: categories} = useFetchCategoriesQuery();
-// console.log(categories);
- const [name, setName] = useState('')
- const [selectedCategory, setSelectedCategory] = useState(null)
- const [updatingName, setUpdatingName] = useState('')
- const [modalVisible, setModalVisible] = useState(false)
+  const { data: categories = [], isLoading, isError } = useFetchCategoriesQuery();
+  const [name, setName] = useState("");
+  const [icon, setIcon] = useState("FaBox");
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [updatingName, setUpdatingName] = useState("");
+  const [updatingIcon, setUpdatingIcon] = useState("FaBox");
+  const [modalVisible, setModalVisible] = useState(false);
 
- const [createCategory] = useCreateCategoryMutation()
- const [updateCategory] = useUpdateCategoryMutation()
- const [deleteCategory] = useDeleteCategoryMutation()
+  const [createCategory] = useCreateCategoryMutation();
+  const [updateCategory] = useUpdateCategoryMutation();
+  const [deleteCategory] = useDeleteCategoryMutation();
 
-
-
-
-const handleCreateCategory = async (e) => {
-    e.preventDefault()
-
-    if (!name) {
-        toast.error('Please enter a category name')
-        return
+  const handleCreateCategory = async (event) => {
+    event.preventDefault();
+    if (!name.trim()) {
+      toast.error("Please enter a category name");
+      return;
     }
 
     try {
-        const res = await createCategory({ name }).unwrap()
-
-        if (res.error) {
-            toast.error('Error creating category')
-            return
-        } else {
-            setName('')
-       // console.log(`${res.name} successfully created`, res)
-        toast.success(`${res.name} created successfully`)
-       
-        }
-
-
+      const created = await createCategory({ name: name.trim(), icon }).unwrap();
+      if (created.error) {
+        toast.error(created.error);
+        return;
+      }
+      setName("");
+      setIcon("FaBox");
+      toast.success(`${created.name} created successfully`);
     } catch (error) {
-       console.error('Error creating category:', error)
-       toast.error('Error creating category, Try again') 
+      console.error("Error creating category:", error);
+      toast.error(error?.data?.message || "Could not create category. Try again.");
     }
-}
+  };
 
-const handleUpdateCategory = async (e) => {
-    e.preventDefault()
-        if (!updatingName) {
-            toast.error('Please enter a category name')
-            return
-            
-        }
-        try {
-            const res = await updateCategory({
-                categoryId: selectedCategory._id,
-                updatedCategory: { name: updatingName },
-            }).unwrap()
-                if (res.error) {
-                    toast.error(res.error)
-                    
-                } else {
-                    toast.success(`${res.name} updated successfully`)
-                    setSelectedCategory(null)
-                    setUpdatingName('')
-                    setModalVisible(false)
-                }
+  const openUpdate = (category) => {
+    setSelectedCategory(category);
+    setUpdatingName(category.name);
+    setUpdatingIcon(getCategoryIconKey(category));
+    setModalVisible(true);
+  };
 
-            
-        } catch (error) {
-            console.error('Error updating category:', error)
+  const handleUpdateCategory = async (event) => {
+    event.preventDefault();
+    if (!updatingName.trim()) {
+      toast.error("Please enter a category name");
+      return;
+    }
 
+    try {
+      const updated = await updateCategory({
+        categoryId: selectedCategory._id,
+        updatedCategory: { name: updatingName.trim(), icon: updatingIcon },
+      }).unwrap();
+      if (updated.error) {
+        toast.error(updated.error);
+        return;
+      }
+      setSelectedCategory(null);
+      setUpdatingName("");
+      setModalVisible(false);
+      toast.success(`${updated.name} updated successfully`);
+    } catch (error) {
+      console.error("Error updating category:", error);
+      toast.error(error?.data?.message || "Could not update category. Try again.");
+    }
+  };
 
-            
-        }
-}
+  const handleDeleteCategory = async (categoryToDelete = selectedCategory) => {
+    if (!categoryToDelete) return;
+    try {
+      const deleted = await deleteCategory(categoryToDelete._id).unwrap();
+      setSelectedCategory(null);
+      setModalVisible(false);
+      toast.success(`${deleted.name} deleted successfully`);
+    } catch (error) {
+      console.error("Error deleting category:", error);
+      toast.error(error?.data?.message || "Could not delete category. Try again.");
+    }
+  };
 
+  return (
+    <div className="ml-[10rem] flex flex-col md:flex-row">
+      <AdminMenu />
+      <main className="min-w-0 p-4 md:w-3/4">
+        <header className="mb-5">
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-emerald-700">Marketplace setup</p>
+          <h1 className="mt-1 text-2xl font-black text-slate-900">Manage categories</h1>
+          <p className="mt-1 text-sm text-slate-600">Choose a recognizable icon for each category. New categories default to a general box icon.</p>
+        </header>
 
-const handleDeleteCategory = async () => {
-        try {
-            const res = await deleteCategory(selectedCategory._id).unwrap()
-            if (res.error) {
-                toast.error(res.error)
-                
-            } else {
-                toast.success(`${res.name} deleted successfully`)
-                setSelectedCategory(null)
-                setModalVisible(false)
-            }
-            
-        } catch (error) {
-            console.error('Error deleting category:', error)
-            toast.error('Error deleting category,try again')
-            
-        }
-}
+        <CategoryForm
+          value={name}
+          setValue={setName}
+          iconValue={icon}
+          setIconValue={setIcon}
+          handleSubmit={handleCreateCategory}
+        />
 
-  return <div className="ml-[10rem] flex flex-col md:flex-row ">
-    <AdminMenu />
-    <div className="md:w-3/4 p-3">
-        <div className="h-12">
-            <h1 className="text-2xl font-semibold mb-4"> Manage Categories </h1>
-        </div>
-        <CategoryForm  value={name} setValue={setName} handleSubmit={handleCreateCategory} />
-        <br />
-        <hr />
-        <div className="flex flex-wrap">
-            {categories?.map(category => (
-                <div key={category._id} className="bg-gray-200 p-4 m-2 rounded-lg shadow-md w-[30%]">
-                    <h2 className="text-lg font-semibold">{/*category.name*/}</h2>
-                    <button 
-                    className="bg-blue-500 text-orange border border-pink-500 py-2 px-4 rounded-lg m-3 
-                    hover:bg-orange-500 hover:text-white focus:outline-none focus:ring-orange-500"
-                    onClick={() => {{
-                        setModalVisible(true)
-                        selectedCategory(category)
-                        setUpdatingName(category.name)}}}
-                    >{category.name}</button>
-                    <button onClick={() => {
-                        setSelectedCategory(category)
-                        handleDeleteCategory(category._id)} }
-                        className="bg-red-500 text-white py-1 px-3 rounded-lg mt-2">
-                            X </button>
-                </div>
-            ))}
-        </div>
+        <section className="mt-6" aria-label="Existing categories">
+          {isLoading && <p className="rounded-xl bg-white p-4 text-slate-600">Loading categories…</p>}
+          {isError && <p role="alert" className="rounded-xl bg-rose-50 p-4 text-rose-800">Categories could not be loaded.</p>}
+          {!isLoading && !isError && categories.length === 0 && (
+            <p className="rounded-xl bg-white p-4 text-slate-600">No categories have been created yet.</p>
+          )}
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {categories.map((category) => {
+              const iconKey = getCategoryIconKey(category);
+              const Icon = CATEGORY_ICON_MAP[iconKey] || CATEGORY_ICON_MAP.FaBox;
+              const color = CATEGORY_ICON_COLORS[iconKey] || CATEGORY_ICON_COLORS.FaBox;
 
-                <Modal isOpen={modalVisible} onClose={() => setModalVisible(false)}>
-                        <CategoryForm value= {updatingName} setValue={value => setUpdatingName(value)}
-                            handleSubmit={handleUpdateCategory}
-                            buttonText='Update'
-                            handleDelete={handleDeleteCategory}/>
-                </Modal>
-        
+              return (
+                <article key={category._id} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <span
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
+                    style={{ color, backgroundColor: `${color}18` }}
+                    aria-hidden="true"
+                  >
+                    <Icon className="text-lg" />
+                  </span>
+                  <strong className="min-w-0 flex-1 truncate text-sm text-slate-800">{category.name}</strong>
+                  <button
+                    type="button"
+                    onClick={() => openUpdate(category)}
+                    className="grid h-9 w-9 place-items-center rounded-lg text-slate-600 transition-colors hover:bg-emerald-50 hover:text-emerald-800"
+                    aria-label={`Edit ${category.name}`}
+                  >
+                    <FaPencilAlt aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm(`Delete the "${category.name}" category?`)) {
+                        handleDeleteCategory(category);
+                      }
+                    }}
+                    className="grid h-9 w-9 place-items-center rounded-lg text-rose-600 transition-colors hover:bg-rose-50"
+                    aria-label={`Delete ${category.name}`}
+                  >
+                    <FaTrashAlt aria-hidden="true" />
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <Modal isOpen={modalVisible} onClose={() => setModalVisible(false)}>
+          <CategoryForm
+            value={updatingName}
+            setValue={setUpdatingName}
+            iconValue={updatingIcon}
+            setIconValue={setUpdatingIcon}
+            handleSubmit={handleUpdateCategory}
+            buttonText="Save changes"
+          />
+        </Modal>
+      </main>
     </div>
-  </div>
-}
+  );
+};
 
 export default CategoryList;

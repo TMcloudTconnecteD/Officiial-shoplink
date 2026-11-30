@@ -9,7 +9,7 @@ export const categoryApiSlice = apiSlice.injectEndpoints({
                 method: 'POST',
                 body: newCategory,
             }),
-
+            invalidatesTags: ["Category"],
         }),
 
 
@@ -18,9 +18,8 @@ export const categoryApiSlice = apiSlice.injectEndpoints({
                     url: `${CATEGORY_URL}/${categoryId}`,
                     method: 'PUT',
                     body: updatedCategory,
-
-
                 }),
+                invalidatesTags: ["Category"],
             }),
 
             deleteCategory: builder.mutation({
@@ -28,6 +27,7 @@ export const categoryApiSlice = apiSlice.injectEndpoints({
                     url: `${CATEGORY_URL}/${categoryId}`,
                     method: 'DELETE',
                 }),
+                invalidatesTags: ["Category"],
             }),
 
             fetchCategories: builder.query({
@@ -35,6 +35,7 @@ export const categoryApiSlice = apiSlice.injectEndpoints({
                     url: `${CATEGORY_URL}/categories`,
                     method: 'GET',
                 }),
+                providesTags: ["Category"],
             }),
     })
 

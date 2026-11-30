@@ -6,7 +6,18 @@ import {
   AiOutlineShoppingCart,
   AiOutlineSearch,
 } from "react-icons/ai";
-import { FaBell, FaHeart, FaStore, FaDownload } from "react-icons/fa";
+import {
+  FaBell,
+  FaBox,
+  FaCog,
+  FaDownload,
+  FaGift,
+  FaHeart,
+  FaSignOutAlt,
+  FaStore,
+  FaTags,
+  FaUsers,
+} from "react-icons/fa";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useLogoutMutation } from "../../redux/Api/usersApiSlice.js";
@@ -37,8 +48,12 @@ const Navigation = () => {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const searchRef = useRef();
+  const searchWrapRef = useRef();
+  const profileWrapRef = useRef();
+  const notificationsWrapRef = useRef();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [searchResultsOpen, setSearchResultsOpen] = useState(false);
   const [logoutApiCall] = useLogoutMutation();
   const { data: notificationData, isLoading: loadingNotifications, error: notificationError } = useGetNotificationsQuery(undefined, {
     skip: !userInfo,
@@ -84,7 +99,14 @@ const Navigation = () => {
     navigate("/");
   };
 
-  const toggleDropdown = () => setDropdownOpen((prev) => !prev);
+  const toggleDropdown = () => {
+    setDropdownOpen((open) => !open);
+    setNotificationsOpen(false);
+  };
+  const toggleNotifications = () => {
+    setNotificationsOpen((open) => !open);
+    setDropdownOpen(false);
+  };
   const handleOptionClick = () => setDropdownOpen(false);
   const openNotification = async (notification) => {
     if (!notification.read) {
@@ -99,9 +121,12 @@ const Navigation = () => {
   };
 
   useEffect(() => {
-    const handler = (e) => {
-      if (e.key === "Escape") {
+    const handler = (event) => {
+      if (event.key === "Escape") {
         setSearch("");
+        setSearchResultsOpen(false);
+        setDropdownOpen(false);
+        setNotificationsOpen(false);
         searchRef.current?.blur();
       }
     };
@@ -109,10 +134,28 @@ const Navigation = () => {
     return () => document.removeEventListener("keydown", handler);
   }, []);
 
+  useEffect(() => {
+    const dismissOutside = (event) => {
+      if (!searchWrapRef.current?.contains(event.target)) setSearchResultsOpen(false);
+      if (!profileWrapRef.current?.contains(event.target)) setDropdownOpen(false);
+      if (!notificationsWrapRef.current?.contains(event.target)) setNotificationsOpen(false);
+    };
+
+    document.addEventListener("pointerdown", dismissOutside);
+    return () => document.removeEventListener("pointerdown", dismissOutside);
+  }, []);
+
+  useEffect(() => {
+    setSearchResultsOpen(false);
+    setDropdownOpen(false);
+    setNotificationsOpen(false);
+  }, [location.pathname, location.search]);
+
   const handleSearchKey = (e) => {
     if (e.key === "Enter" && search.trim()) {
       navigate(`/shop?keyword=${encodeURIComponent(search.trim())}`);
       setSearch("");
+      setSearchResultsOpen(false);
     }
   };
 
@@ -147,20 +190,26 @@ const Navigation = () => {
             </span>
           </Link>
 
-          <div className="shoplink-header__search-wrap">
+          <div className="shoplink-header__search-wrap" ref={searchWrapRef}>
             <div className="shoplink-header__search">
               <AiOutlineSearch className="shoplink-header__search-icon" />
               <input
                 ref={searchRef}
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onFocus={() => setSearchResultsOpen(search.trim().length >= 2)}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setSearchResultsOpen(event.target.value.trim().length >= 2);
+                }}
                 onKeyDown={handleSearchKey}
                 placeholder="Search products, shops, or locations..."
                 aria-label="Search products, shops, or locations"
+                aria-expanded={searchResultsOpen && search.trim().length >= 2}
+                aria-controls="shoplink-search-results"
                 autoComplete="off"
               />
-              {search.trim().length >= 2 && (
-                <div className="shoplink-search-results" role="listbox" aria-label="Live search results">
+              {searchResultsOpen && search.trim().length >= 2 && (
+                <div id="shoplink-search-results" className="shoplink-search-results" role="listbox" aria-label="Live search results">
                   {searchingProducts && <p className="shoplink-search-results__empty">Searching ShopLink…</p>}
                   {!searchingProducts && products.length === 0 && matchingShops.length === 0 && (
                     <p className="shoplink-search-results__empty">No matching products or shops yet.</p>
@@ -171,7 +220,10 @@ const Navigation = () => {
                       to={`/product/${product._id}`}
                       role="option"
                       className="shoplink-search-results__item"
-                      onClick={() => setSearch("")}
+                      onClick={() => {
+                        setSearch("");
+                        setSearchResultsOpen(false);
+                      }}
                     >
                       <img src={product.image} alt="" loading="lazy" />
                       <span><strong>{product.name}</strong><small>{product.shop?.name || "ShopLink product"} · KES {Number(product.price || 0).toLocaleString()}</small></span>
@@ -183,7 +235,10 @@ const Navigation = () => {
                       to={shop.type === "mall" ? `/malls/${shop._id}` : `/shops/${shop._id}`}
                       role="option"
                       className="shoplink-search-results__item"
-                      onClick={() => setSearch("")}
+                      onClick={() => {
+                        setSearch("");
+                        setSearchResultsOpen(false);
+                      }}
                     >
                       <span className="shoplink-search-results__shop-icon"><FaStore /></span>
                       <span><strong>{shop.name}</strong><small>{shop.location} · {shop.type === "mall" ? "Mall" : "Shop"}</small></span>
@@ -192,7 +247,10 @@ const Navigation = () => {
                   <Link
                     to={`/shop?keyword=${encodeURIComponent(search.trim())}`}
                     className="shoplink-search-results__all"
-                    onClick={() => setSearch("")}
+                    onClick={() => {
+                      setSearch("");
+                      setSearchResultsOpen(false);
+                    }}
                   >
                     View all matches <span aria-hidden="true">→</span>
                   </Link>
@@ -217,13 +275,15 @@ const Navigation = () => {
               )}
             </Link>
             {userInfo && (
-              <div className="shoplink-notifications">
+              <div className="shoplink-notifications" ref={notificationsWrapRef}>
                 <button
                   type="button"
                   className="shoplink-header__icon shoplink-notifications__button"
                   aria-label="Notifications"
                   aria-expanded={notificationsOpen}
-                  onClick={() => setNotificationsOpen((open) => !open)}
+                  aria-haspopup="dialog"
+                  aria-controls="shoplink-notifications-panel"
+                  onClick={toggleNotifications}
                 >
                   <FaBell />
                   {notificationData?.count > 0 && (
@@ -231,7 +291,7 @@ const Navigation = () => {
                   )}
                 </button>
                 {notificationsOpen && (
-                  <section className="shoplink-notifications__panel" aria-label="Your notifications">
+                  <section id="shoplink-notifications-panel" className="shoplink-notifications__panel" aria-label="Your notifications">
                     <div className="shoplink-notifications__heading">
                       <strong>Notifications</strong>
                       <span>{notificationData?.count || 0} unread</span>
@@ -275,8 +335,15 @@ const Navigation = () => {
             </button>
 
             {userInfo ? (
-              <div className="shoplink-header__profile-wrap">
-                <button type="button" onClick={toggleDropdown} className="shoplink-header__profile">
+              <div className="shoplink-header__profile-wrap" ref={profileWrapRef}>
+                <button
+                  type="button"
+                  onClick={toggleDropdown}
+                  className="shoplink-header__profile"
+                  aria-expanded={dropdownOpen}
+                  aria-haspopup="menu"
+                  aria-controls="shoplink-account-menu"
+                >
                   <span>{userInfo.username}</span>
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -290,25 +357,33 @@ const Navigation = () => {
                 </button>
 
                 {dropdownOpen && (
-                  <ul className="shoplink-header__dropdown">
-                    <li><Link to="/my-orders" onClick={handleOptionClick}>My Orders</Link></li>
-                    <li><Link to="/my-rewards" onClick={handleOptionClick}>My Rewards</Link></li>
-                    <li><Link to="/profile" onClick={handleOptionClick}>Account settings</Link></li>
-                    {userInfo.isAdmin && (
-                      <>
-                        <li><Link to="/admin/productlist" onClick={handleOptionClick}>Products</Link></li>
-                        <li><Link to="/admin/orderlist" onClick={handleOptionClick}>Orders</Link></li>
-                      </>
-                    )}
-                    {userInfo.isSuperAdmin && (
-                      <>
-                        <li><Link to="/admin/shops" onClick={handleOptionClick}>Shops</Link></li>
-                        <li><Link to="/admin/users" onClick={handleOptionClick}>Users</Link></li>
-                        <li><Link to="/admin/categories" onClick={handleOptionClick}>Categories</Link></li>
-                      </>
-                    )}
-                    <li><button type="button" onClick={logoutHandler}>Logout</button></li>
-                  </ul>
+                  <div id="shoplink-account-menu" className="shoplink-header__dropdown" role="menu" aria-label="Account menu">
+                    <div className="shoplink-header__dropdown-heading">
+                      <span>Signed in as</span>
+                      <strong>{userInfo.username}</strong>
+                    </div>
+                    <ul>
+                      <li><Link role="menuitem" to="/my-orders" onClick={handleOptionClick}><FaBox aria-hidden="true" /> My Orders</Link></li>
+                      <li><Link role="menuitem" to="/my-rewards" onClick={handleOptionClick}><FaGift aria-hidden="true" /> My Rewards</Link></li>
+                      <li><Link role="menuitem" to="/profile" onClick={handleOptionClick}><FaCog aria-hidden="true" /> Account settings</Link></li>
+                      {userInfo.isAdmin && (
+                        <>
+                          <li><Link role="menuitem" to="/admin/productlist" onClick={handleOptionClick}><FaTags aria-hidden="true" /> Products</Link></li>
+                          <li><Link role="menuitem" to="/admin/orderlist" onClick={handleOptionClick}><FaBox aria-hidden="true" /> Orders</Link></li>
+                        </>
+                      )}
+                      {userInfo.isSuperAdmin && (
+                        <>
+                          <li><Link role="menuitem" to="/admin/shops" onClick={handleOptionClick}><FaStore aria-hidden="true" /> Shops</Link></li>
+                          <li><Link role="menuitem" to="/admin/users" onClick={handleOptionClick}><FaUsers aria-hidden="true" /> Users</Link></li>
+                          <li><Link role="menuitem" to="/admin/categories" onClick={handleOptionClick}><FaTags aria-hidden="true" /> Categories</Link></li>
+                        </>
+                      )}
+                      <li className="shoplink-header__dropdown-divider">
+                        <button type="button" onClick={logoutHandler}><FaSignOutAlt aria-hidden="true" /> Log out</button>
+                      </li>
+                    </ul>
+                  </div>
                 )}
               </div>
             ) : (

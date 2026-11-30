@@ -1,6 +1,10 @@
 import mongoose from "mongoose";
 import User from "../models/userModel.js";
 
+const READ_NOTIFICATION_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+const UNREAD_NOTIFICATION_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+const NOTIFICATION_CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
+
 /**
  * Notification Badge Service
  * Manages badge counts for users across the app
@@ -30,6 +34,7 @@ const notificationBadgeSchema = new mongoose.Schema({
       message: String,
       link: String,
       read: { type: Boolean, default: false },
+      readAt: Date,
       createdAt: { type: Date, default: Date.now },
     },
   ],
@@ -40,11 +45,68 @@ const NotificationBadge = mongoose.model(
   notificationBadgeSchema
 );
 
+const pruneExpiredNotifications = async (userId) => {
+  const now = Date.now();
+  const readCutoff = new Date(now - READ_NOTIFICATION_RETENTION_MS);
+  const unreadCutoff = new Date(now - UNREAD_NOTIFICATION_RETENTION_MS);
+  const filter = userId ? { userId } : {};
+
+  await NotificationBadge.updateMany(filter, [
+    {
+      $set: {
+        unreadNotifications: {
+          $filter: {
+            input: { $ifNull: ["$unreadNotifications", []] },
+            as: "notification",
+            cond: {
+              $cond: [
+                { $eq: ["$$notification.read", true] },
+                {
+                  $gte: [
+                    { $ifNull: ["$$notification.readAt", "$$notification.createdAt"] },
+                    readCutoff,
+                  ],
+                },
+                { $gte: ["$$notification.createdAt", unreadCutoff] },
+              ],
+            },
+          },
+        },
+      },
+    },
+    {
+      $set: {
+        badgeCount: {
+          $size: {
+            $filter: {
+              input: "$unreadNotifications",
+              as: "notification",
+              cond: { $ne: ["$$notification.read", true] },
+            },
+          },
+        },
+      },
+    },
+  ]);
+};
+
+const startNotificationCleanupWorker = () => {
+  const cleanup = () => {
+    pruneExpiredNotifications().catch((error) => {
+      console.error("Could not remove expired notifications:", error);
+    });
+  };
+
+  cleanup();
+  return setInterval(cleanup, NOTIFICATION_CLEANUP_INTERVAL_MS);
+};
+
 /**
  * Increment badge count for a user
  */
 const incrementBadge = async (userId, notification) => {
   try {
+    await pruneExpiredNotifications(userId);
     const update = {
       $inc: { badgeCount: 1 },
       $push: { unreadNotifications: notification },
@@ -88,14 +150,37 @@ const decrementBadge = async (userId) => {
  */
 const resetBadge = async (userId) => {
   try {
+    const readAt = new Date();
     const result = await NotificationBadge.updateOne(
       { userId },
-      {
-        $set: {
-          badgeCount: 0,
-          "unreadNotifications.$[].read": true,
+      [
+        {
+          $set: {
+            unreadNotifications: {
+              $map: {
+                input: { $ifNull: ["$unreadNotifications", []] },
+                as: "notification",
+                in: {
+                  $mergeObjects: [
+                    "$$notification",
+                    {
+                      read: true,
+                      readAt: {
+                        $cond: [
+                          { $eq: ["$$notification.read", true] },
+                          { $ifNull: ["$$notification.readAt", "$$notification.createdAt"] },
+                          readAt,
+                        ],
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+            badgeCount: 0,
+          },
         },
-      }
+      ]
     );
     if (result.matchedCount > 0) return NotificationBadge.findOne({ userId });
 
@@ -116,6 +201,7 @@ const resetBadge = async (userId) => {
  */
 const getBadgeCount = async (userId) => {
   try {
+    await pruneExpiredNotifications(userId);
     const badge = await NotificationBadge.findOne({ userId });
     return badge
       ? badge.unreadNotifications.filter((notification) => !notification.read).length
@@ -131,6 +217,7 @@ const getBadgeCount = async (userId) => {
  */
 const getUnreadNotifications = async (userId) => {
   try {
+    await pruneExpiredNotifications(userId);
     const badge = await NotificationBadge.findOne({ userId });
     return badge
       ? [...badge.unreadNotifications].sort((a, b) => b.createdAt - a.createdAt)
@@ -143,7 +230,7 @@ const getUnreadNotifications = async (userId) => {
 
 const markNotificationRead = async (userId, notificationId) => {
   try {
-    return NotificationBadge.findOneAndUpdate(
+    return await NotificationBadge.findOneAndUpdate(
       {
         userId,
         badgeCount: { $gt: 0 },
@@ -152,7 +239,10 @@ const markNotificationRead = async (userId, notificationId) => {
         },
       },
       {
-        $set: { "unreadNotifications.$.read": true },
+        $set: {
+          "unreadNotifications.$.read": true,
+          "unreadNotifications.$.readAt": new Date(),
+        },
         $inc: { badgeCount: -1 },
       },
       { new: true }
@@ -203,6 +293,8 @@ export {
   resetBadge,
   getBadgeCount,
   getUnreadNotifications,
+  pruneExpiredNotifications,
+  startNotificationCleanupWorker,
   markNotificationRead,
   addNotification,
   notifyUser,

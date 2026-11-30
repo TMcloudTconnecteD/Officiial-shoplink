@@ -7,6 +7,7 @@ import {
   addNotification,
   NotificationBadge,
   notifyUser,
+  pruneExpiredNotifications,
 } from "../services/notificationBadgeService.js";
 import User from "../models/userModel.js";
 
@@ -78,7 +79,7 @@ const getUserNotifications = asyncHandler(async (req, res) => {
 
     res.json({
       notifications,
-      count: await getBadgeCount(userId),
+      count: notifications.filter((notification) => !notification.read).length,
     });
   } catch (error) {
     console.error("Error getting notifications:", error);
@@ -169,6 +170,7 @@ const getAnyUserBadge = asyncHandler(async (req, res) => {
     }
 
     const { userId } = req.params;
+    await pruneExpiredNotifications(userId);
     const badge = await NotificationBadge.findOne({ userId })
       .populate("userId", "username email");
 

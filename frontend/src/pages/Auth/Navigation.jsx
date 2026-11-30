@@ -28,6 +28,7 @@ import { useFetchShopsQuery } from "../../redux/Api/shopApiSlice.js";
 import { forgetAccount, logout } from "../../redux/features/auth/authSlice.js";
 import {
   useGetNotificationsQuery,
+  useMarkNotificationsReadMutation,
   useMarkNotificationReadMutation,
 } from "../../redux/Api/notificationApiSlice.js";
 
@@ -59,6 +60,7 @@ const Navigation = () => {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [searchResultsOpen, setSearchResultsOpen] = useState(false);
   const [logoutApiCall] = useLogoutMutation();
+  const [markNotificationsRead, { isLoading: markingAllNotificationsRead }] = useMarkNotificationsReadMutation();
   const { data: notificationData, isLoading: loadingNotifications, error: notificationError } = useGetNotificationsQuery(undefined, {
     skip: !userInfo,
     pollingInterval: 60000,
@@ -140,10 +142,30 @@ const Navigation = () => {
         await markNotificationRead(notification._id).unwrap();
       } catch (error) {
         console.error("Could not mark notification as read:", error);
+        toast.error("Could not mark notification as read. Please try again.");
+        return;
       }
     }
     setNotificationsOpen(false);
     if (notification.link) navigate(notification.link);
+  };
+
+  const markNotificationReadOnly = async (notificationId) => {
+    try {
+      await markNotificationRead(notificationId).unwrap();
+    } catch (error) {
+      console.error("Could not mark notification as read:", error);
+      toast.error("Could not mark notification as read. Please try again.");
+    }
+  };
+
+  const markAllNotificationsRead = async () => {
+    try {
+      await markNotificationsRead().unwrap();
+    } catch (error) {
+      console.error("Could not mark all notifications as read:", error);
+      toast.error("Could not mark notifications as read. Please try again.");
+    }
   };
 
   useEffect(() => {
@@ -319,8 +341,20 @@ const Navigation = () => {
                 {notificationsOpen && (
                   <section id="shoplink-notifications-panel" className="shoplink-notifications__panel" aria-label="Your notifications">
                     <div className="shoplink-notifications__heading">
-                      <strong>Notifications</strong>
-                      <span>{notificationData?.count || 0} unread</span>
+                      <div>
+                        <strong>Notifications</strong>
+                        <span>{notificationData?.count || 0} unread</span>
+                      </div>
+                      {notificationData?.count > 0 && (
+                        <button
+                          type="button"
+                          className="shoplink-notifications__mark-all"
+                          onClick={markAllNotificationsRead}
+                          disabled={markingAllNotificationsRead}
+                        >
+                          {markingAllNotificationsRead ? "Marking…" : "Mark all as read"}
+                        </button>
+                      )}
                     </div>
                     {loadingNotifications && <p className="shoplink-notifications__empty">Loading notifications…</p>}
                     {notificationError && <p className="shoplink-notifications__empty" role="alert">Notifications could not be loaded.</p>}
@@ -329,16 +363,29 @@ const Navigation = () => {
                     )}
                     <div className="shoplink-notifications__list">
                       {notificationData?.notifications?.slice(0, 12).map((notification) => (
-                        <button
-                          type="button"
+                        <div
                           key={notification._id}
                           className={`shoplink-notifications__item ${notification.read ? "" : "is-unread"}`}
-                          onClick={() => openNotification(notification)}
                         >
-                          <strong>{notification.title}</strong>
-                          <span>{notification.message}</span>
-                          <time dateTime={notification.createdAt}>{new Date(notification.createdAt).toLocaleString()}</time>
-                        </button>
+                          <button
+                            type="button"
+                            className="shoplink-notifications__open"
+                            onClick={() => openNotification(notification)}
+                          >
+                            <strong>{notification.title}</strong>
+                            <span>{notification.message}</span>
+                            <time dateTime={notification.createdAt}>{new Date(notification.createdAt).toLocaleString()}</time>
+                          </button>
+                          {!notification.read && (
+                            <button
+                              type="button"
+                              className="shoplink-notifications__mark-read"
+                              onClick={() => markNotificationReadOnly(notification._id)}
+                            >
+                              Mark as read
+                            </button>
+                          )}
+                        </div>
                       ))}
                     </div>
                   </section>

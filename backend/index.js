@@ -23,6 +23,7 @@ import marketingRoutes from './routes/marketingRoutes.js';
 import { startCartNudgeWorker } from './controllers/marketingController.js';
 import { startRiderSuspensionCleanupWorker } from './controllers/riderController.js';
 import { apiRateLimiter } from './middlewares/rateLimiters.js';
+import { startNotificationCleanupWorker } from './services/notificationBadgeService.js';
 
 dotenv.config();
 const port = process.env.PORT || 8000;
@@ -186,6 +187,7 @@ const startServer = async () => {
     console.log(`server is running on port: ${port}`);
     startCartNudgeWorker();
     startRiderSuspensionCleanupWorker();
+    startNotificationCleanupWorker();
   });
 };
 

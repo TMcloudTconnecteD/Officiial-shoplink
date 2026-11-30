@@ -1216,10 +1216,50 @@ body {
   top: 0;
   z-index: 1;
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 14px 16px;
   border-bottom: 1px solid #e2e8f0;
   background: white;
+}
+
+.shoplink-notifications__heading > div {
+  display: grid;
+  gap: 4px;
+}
+
+.shoplink-notifications__heading strong {
+  color: #17212b;
+}
+
+.shoplink-notifications__mark-all,
+.shoplink-notifications__mark-read {
+  border: 0;
+  background: transparent;
+  color: #0f625c;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.shoplink-notifications__mark-all {
+  flex: 0 0 auto;
+  padding: 7px 9px;
+  border: 1px solid #cfe3de;
+  border-radius: 8px;
+}
+
+.shoplink-notifications__mark-all:hover,
+.shoplink-notifications__mark-read:hover {
+  color: #0a3d3f;
+  text-decoration: underline;
+}
+
+.shoplink-notifications__mark-all:disabled {
+  cursor: wait;
+  opacity: 0.6;
 }
 
 .shoplink-notifications__heading span,
@@ -1234,30 +1274,55 @@ body {
 
 .shoplink-notifications__item {
   display: grid;
-  gap: 5px;
-  width: 100%;
-  padding: 13px 16px;
+  gap: 4px;
+  padding: 0 16px 10px;
   border: 0;
   border-bottom: 1px solid #f1f5f9;
   background: white;
   color: #334155;
   text-align: left;
-  cursor: pointer;
-  transition: background 140ms ease;
 }
 
-.shoplink-notifications__item:hover,
 .shoplink-notifications__item.is-unread {
   background: #f0fdfa;
 }
 
-.shoplink-notifications__item strong {
+.shoplink-notifications__open {
+  display: grid;
+  width: 100%;
+  gap: 5px;
+  padding: 13px 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.shoplink-notifications__open:hover strong,
+.shoplink-notifications__open:focus-visible strong {
+  color: #0f625c;
+}
+
+.shoplink-notifications__open:focus-visible,
+.shoplink-notifications__mark-read:focus-visible,
+.shoplink-notifications__mark-all:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}
+
+.shoplink-notifications__open strong {
   color: #0f172a;
 }
 
-.shoplink-notifications__item span {
+.shoplink-notifications__open span {
   font-size: 0.875rem;
   line-height: 1.4;
+}
+
+.shoplink-notifications__mark-read {
+  justify-self: start;
+  padding: 4px 0;
 }
 
 .shoplink-notifications__empty {

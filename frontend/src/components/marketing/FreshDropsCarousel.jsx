@@ -8,16 +8,24 @@ import {
   FaStar,
 } from "react-icons/fa";
 import { Link } from "react-router-dom";
-import { useGetFreshDropsQuery, useGetPromoSettingsQuery, useLogPromoEventMutation } from "../../redux/Api/marketingApiSlice";
+import {
+  useGetFeaturedPromoProductsQuery,
+  useGetFreshDropsQuery,
+  useGetPromoSettingsQuery,
+  useLogPromoEventMutation,
+} from "../../redux/Api/marketingApiSlice";
+import { useGetProductsQuery } from "../../redux/Api/productApiSlice";
 import PromoProductCard from "./PromoProductCard";
 import { promoEnabled, reportPromoEvent } from "./marketingUtils";
 
 const ROTATION_INTERVAL = 5000;
-const MAX_DISCOVER_PRODUCTS = 5;
+const MAX_DISCOVER_PRODUCTS = 8;
+const DISCOVER_THEMES = ["green", "teal", "cream"];
 
 const formatPrice = (price) => {
+  if (price === null || price === undefined || price === "") return null;
   const amount = Number(price);
-  return Number.isFinite(amount) ? `KES ${amount.toLocaleString()}` : null;
+  return Number.isFinite(amount) ? `KES ${amount.toLocaleString("en-KE")}` : null;
 };
 
 const StaticDiscoveryPanel = () => (
@@ -30,6 +38,16 @@ const StaticDiscoveryPanel = () => (
     </div>
     <span className="marketing-fresh-discovery__orbit" aria-hidden="true" />
   </aside>
+);
+
+const DiscoverySkeleton = () => (
+  <div
+    className="marketing-fresh-discovery marketing-fresh-discovery--skeleton"
+    role="status"
+    aria-label="Loading featured products"
+  >
+    <span className="marketing-fresh-skeleton-panel" aria-hidden="true" />
+  </div>
 );
 
 const DiscoveryCarousel = ({ products }) => {
@@ -45,8 +63,11 @@ const DiscoveryCarousel = ({ products }) => {
   );
   const [announcement, setAnnouncement] = useState("");
 
-  const activeProduct = products[activeIndex];
-  const nextProduct = products[(activeIndex + 1) % products.length];
+  const activeSlideIndex = activeIndex < products.length ? activeIndex : 0;
+  const activeProduct = products[activeSlideIndex];
+  const nextProduct = products[(activeSlideIndex + 1) % products.length];
+  const productRoute = `/product/${activeProduct._id}`;
+  const productPrice = formatPrice(activeProduct.price);
   const isTemporarilyPaused = isPaused || isHovered || isFocused || isTouching || !isDocumentVisible;
 
   const announceProduct = useCallback((index) => {
@@ -60,8 +81,12 @@ const DiscoveryCarousel = ({ products }) => {
     if (announce) announceProduct(nextIndex);
   }, [announceProduct, products.length]);
 
-  const goToNext = useCallback(() => goToSlide(activeIndex + 1), [activeIndex, goToSlide]);
-  const goToPrevious = useCallback(() => goToSlide(activeIndex - 1), [activeIndex, goToSlide]);
+  const goToNext = useCallback(() => goToSlide(activeSlideIndex + 1), [activeSlideIndex, goToSlide]);
+  const goToPrevious = useCallback(() => goToSlide(activeSlideIndex - 1), [activeSlideIndex, goToSlide]);
+  const advanceAutomatically = useCallback(
+    () => goToSlide(activeSlideIndex + 1, false),
+    [activeSlideIndex, goToSlide]
+  );
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -89,9 +114,9 @@ const DiscoveryCarousel = ({ products }) => {
 
   useEffect(() => {
     if (prefersReducedMotion || isTemporarilyPaused || products.length < 2) return undefined;
-    const timer = window.setInterval(goToNext, ROTATION_INTERVAL);
+    const timer = window.setInterval(advanceAutomatically, ROTATION_INTERVAL);
     return () => window.clearInterval(timer);
-  }, [goToNext, isTemporarilyPaused, prefersReducedMotion, products.length]);
+  }, [advanceAutomatically, isTemporarilyPaused, prefersReducedMotion, products.length]);
 
   const handleKeyDown = (event) => {
     if (event.key === "ArrowRight") {
@@ -126,12 +151,12 @@ const DiscoveryCarousel = ({ products }) => {
     setIsTouching(false);
   };
 
-  const price = formatPrice(activeProduct.price);
   const shopName = typeof activeProduct.shop === "object" ? activeProduct.shop?.name : "";
+  const theme = DISCOVER_THEMES[activeSlideIndex % DISCOVER_THEMES.length];
 
   return (
     <div
-      className="marketing-fresh-discovery marketing-fresh-discovery--carousel"
+      className={`marketing-fresh-discovery marketing-fresh-discovery--carousel marketing-fresh-discovery--theme-${theme}`}
       role="region"
       aria-roledescription="carousel"
       aria-label="Discover new products"
@@ -145,21 +170,22 @@ const DiscoveryCarousel = ({ products }) => {
       onTouchEnd={handleTouchEnd}
       onTouchCancel={() => setIsTouching(false)}
     >
-      <img
-        className="marketing-fresh-discovery__backdrop"
-        src={activeProduct.image}
-        alt=""
-        aria-hidden="true"
-      />
-      <span className="marketing-fresh-discovery__tint" aria-hidden="true" />
-      <span className="marketing-fresh-discovery__orbit" aria-hidden="true" />
+      <div className="marketing-fresh-discovery__surface" aria-hidden="true">
+        <img className="marketing-fresh-discovery__backdrop" src={activeProduct.image} alt="" />
+        <span className="marketing-fresh-discovery__tint" />
+        <span className="marketing-fresh-discovery__orbit" />
+      </div>
 
       <article
         className="marketing-fresh-slide"
         key={activeProduct._id}
-        aria-label={`${activeIndex + 1} of ${products.length}`}
+        aria-label={`${activeSlideIndex + 1} of ${products.length}`}
       >
-        <div className="marketing-fresh-slide__image-frame">
+        <Link
+          className="marketing-fresh-slide__image-link"
+          to={productRoute}
+          aria-label={`View ${activeProduct.name}`}
+        >
           <img
             className="marketing-fresh-slide__image"
             src={activeProduct.image}
@@ -169,51 +195,56 @@ const DiscoveryCarousel = ({ products }) => {
             decoding="async"
             fetchPriority="high"
           />
-        </div>
+        </Link>
         <div className="marketing-fresh-slide__copy">
           <span className="marketing-fresh-discovery__eyebrow">Good finds, close by</span>
-          <h3 title={activeProduct.name}>{activeProduct.name}</h3>
-          {shopName && <p className="marketing-fresh-slide__shop">{shopName}</p>}
-          {price && <p className="marketing-fresh-slide__price">{price}</p>}
+          <h3 title={activeProduct.name}>
+            <Link to={productRoute}>{activeProduct.name}</Link>
+          </h3>
+          <p className="marketing-fresh-slide__shop">
+            {shopName || "A find from the ShopLink marketplace."}
+          </p>
+          {productPrice && <p className="marketing-fresh-slide__price">{productPrice}</p>}
           <div className="marketing-fresh-slide__links">
-            <Link className="marketing-fresh-slide__primary" to={`/product/${activeProduct._id}`}>
-              View product <FaArrowRight aria-hidden="true" />
+            <Link className="marketing-fresh-slide__primary" to="/shop">
+              Explore the marketplace <FaArrowRight aria-hidden="true" />
             </Link>
-            <Link className="marketing-fresh-slide__secondary" to="/shop">Explore the marketplace</Link>
           </div>
         </div>
       </article>
 
-      <div className="marketing-fresh-controls" aria-label="Carousel controls">
-        <button type="button" onClick={goToPrevious} aria-label="Previous product">
-          <FaChevronLeft aria-hidden="true" />
-        </button>
-        <div className="marketing-fresh-controls__dots" aria-label="Choose a product">
-          {products.map((product, index) => (
-            <button
-              type="button"
-              key={product._id}
-              className={index === activeIndex ? "is-active" : ""}
-              aria-label={`Show product ${index + 1}: ${product.name}`}
-              aria-current={index === activeIndex ? "true" : undefined}
-              onClick={() => goToSlide(index)}
-            />
-          ))}
+      {products.length > 1 && (
+        <div className="marketing-fresh-controls" role="group" aria-label="Carousel controls">
+          <button type="button" onClick={goToPrevious} aria-label="Previous product">
+            <FaChevronLeft aria-hidden="true" />
+          </button>
+          <div className="marketing-fresh-controls__dots" role="group" aria-label="Choose a product">
+            {products.map((product, index) => (
+              <button
+                type="button"
+                key={product._id}
+                className={index === activeSlideIndex ? "is-active" : ""}
+                aria-label={`Show product ${index + 1}: ${product.name}`}
+                aria-current={index === activeSlideIndex ? "true" : undefined}
+                onClick={() => goToSlide(index)}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setIsPaused((paused) => !paused);
+              setAnnouncement(isPaused ? "Carousel playback resumed" : "Carousel paused");
+            }}
+            aria-label={isPaused ? "Play carousel" : "Pause carousel"}
+          >
+            {isPaused ? <FaPlay aria-hidden="true" /> : <FaPause aria-hidden="true" />}
+          </button>
+          <button type="button" onClick={goToNext} aria-label="Next product">
+            <FaChevronRight aria-hidden="true" />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setIsPaused((paused) => !paused);
-            setAnnouncement(isPaused ? "Carousel playback resumed" : "Carousel paused");
-          }}
-          aria-label={isPaused ? "Play carousel" : "Pause carousel"}
-        >
-          {isPaused ? <FaPlay aria-hidden="true" /> : <FaPause aria-hidden="true" />}
-        </button>
-        <button type="button" onClick={goToNext} aria-label="Next product">
-          <FaChevronRight aria-hidden="true" />
-        </button>
-      </div>
+      )}
       <span className="marketing-fresh-live" aria-live={announcement ? "polite" : "off"} aria-atomic="true">
         {announcement}
       </span>
@@ -234,9 +265,14 @@ const FreshDropsCarousel = () => {
   const isEnabled = promoEnabled(settings, "freshDrops");
   const {
     data: products = [],
-    isLoading,
-    isError,
+    isLoading: isFreshDropsLoading,
+    isError: isFreshDropsError,
   } = useGetFreshDropsQuery(undefined, { skip: !isEnabled });
+  const {
+    data: featuredProducts = [],
+    isLoading: isFeaturedProductsLoading,
+    isError: isFeaturedProductsError,
+  } = useGetFeaturedPromoProductsQuery(undefined, { skip: !isEnabled });
   const [logEvent] = useLogPromoEventMutation();
 
   useEffect(() => {
@@ -256,16 +292,54 @@ const FreshDropsCarousel = () => {
     return () => window.clearInterval(timer);
   }, [isEnabled, logEvent, products.length]);
 
+  // Keep the new-arrivals rail independent, but avoid repeating its lead product.
   const discoverProducts = useMemo(() => {
     const leftCardProductId = products[0]?._id;
-    return products
-      .filter((product) => product._id !== leftCardProductId && product.image)
+    return featuredProducts
+      .filter((product) => (
+        product?._id
+        && product.name
+        && product.image
+        && product._id !== leftCardProductId
+      ))
       .slice(0, MAX_DISCOVER_PRODUCTS);
-  }, [products]);
+  }, [featuredProducts, products]);
+  const shouldLoadCatalogFallback = (
+    isEnabled
+    && !isFeaturedProductsLoading
+    && !isFeaturedProductsError
+    && discoverProducts.length === 0
+  );
+  const {
+    data: catalogData,
+    isLoading: isCatalogLoading,
+    isError: isCatalogError,
+  } = useGetProductsQuery(
+    { keyword: "" },
+    { skip: !shouldLoadCatalogFallback }
+  );
+  const catalogDiscoverProducts = useMemo(() => {
+    const leftCardProductId = products[0]?._id;
+    const catalogProducts = Array.isArray(catalogData?.products) ? catalogData.products : [];
+    return catalogProducts
+      .filter((product) => (
+        product?._id
+        && product.name
+        && product.image
+        && product.inStock > 0
+        && product._id !== leftCardProductId
+      ))
+      .slice(0, MAX_DISCOVER_PRODUCTS);
+  }, [catalogData, products]);
+  const carouselProducts = discoverProducts.length ? discoverProducts : catalogDiscoverProducts;
+  const isDiscoveryLoading = (
+    (isFeaturedProductsLoading && !featuredProducts.length)
+    || (shouldLoadCatalogFallback && isCatalogLoading)
+  );
 
   if (!isEnabled) return null;
 
-  if (isLoading && !products.length) {
+  if (isFreshDropsLoading && !products.length) {
     return (
       <section className="marketing-section marketing-section--new-arrivals" aria-label="New arrivals">
         <div className="marketing-section__heading">
@@ -309,13 +383,17 @@ const FreshDropsCarousel = () => {
             ))}
           </div>
         ) : (
-          <div className="marketing-fresh-layout__empty" role={isError ? "status" : undefined}>
-            {isError ? "New arrivals are temporarily unavailable." : "Check back soon for fresh arrivals."}
+          <div className="marketing-fresh-layout__empty" role={isFreshDropsError ? "status" : undefined}>
+            {isFreshDropsError ? "New arrivals are temporarily unavailable." : "Check back soon for fresh arrivals."}
           </div>
         )}
-        {!isError && discoverProducts.length >= 2
-          ? <DiscoveryCarousel products={discoverProducts} />
-          : <StaticDiscoveryPanel />}
+        {isDiscoveryLoading ? (
+          <DiscoverySkeleton />
+        ) : !isFeaturedProductsError && !isCatalogError && carouselProducts.length > 0 ? (
+          <DiscoveryCarousel products={carouselProducts} />
+        ) : (
+          <StaticDiscoveryPanel />
+        )}
       </div>
     </section>
   );

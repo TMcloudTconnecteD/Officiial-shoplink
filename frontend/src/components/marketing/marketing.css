@@ -1508,3 +1508,528 @@
     transform: none;
   }
 }
+
+/* Discover banner surface with product art intentionally bleeding past its rounded edge. */
+.marketing-fresh-discovery--carousel {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: clamp(22.5rem, 27vw, 25rem);
+  min-height: 22.5rem;
+  padding: 0;
+  overflow: visible;
+  isolation: isolate;
+  color: #fff;
+  background: none;
+  border-radius: 1.5rem;
+}
+
+.marketing-fresh-discovery--carousel:focus-visible {
+  outline: 3px solid var(--shoplink-brand-amber);
+  outline-offset: 4px;
+}
+
+.marketing-fresh-discovery__surface {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(120deg, #0f4c4c 0%, #0f5c5e 58%, #2fae7d 145%);
+  border-radius: inherit;
+}
+
+.marketing-fresh-discovery--theme-teal .marketing-fresh-discovery__surface {
+  background: linear-gradient(120deg, #0b3a3a 0%, #0f4c4c 62%, #0f5c5e 135%);
+}
+
+.marketing-fresh-discovery--theme-cream .marketing-fresh-discovery__surface {
+  background: linear-gradient(120deg, #f7f5ef, #eef3f2);
+}
+
+.marketing-fresh-discovery__backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.12;
+  filter: blur(1.5rem) saturate(0.7);
+  transform: scale(1.08);
+  pointer-events: none;
+}
+
+.marketing-fresh-discovery__tint {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, rgb(10 61 63 / 80%), rgb(15 92 94 / 35%));
+  pointer-events: none;
+}
+
+.marketing-fresh-discovery--theme-teal .marketing-fresh-discovery__tint {
+  background: linear-gradient(100deg, rgb(7 42 43 / 84%), rgb(11 58 58 / 45%));
+}
+
+.marketing-fresh-discovery--theme-cream .marketing-fresh-discovery__backdrop {
+  opacity: 0.07;
+}
+
+.marketing-fresh-discovery--theme-cream .marketing-fresh-discovery__tint {
+  background: linear-gradient(100deg, rgb(247 245 239 / 65%), rgb(238 243 242 / 20%));
+}
+
+.marketing-fresh-discovery--carousel .marketing-fresh-discovery__orbit {
+  position: absolute;
+  z-index: 1;
+  right: -3rem;
+  bottom: -7rem;
+  width: clamp(12rem, 22vw, 18rem);
+  aspect-ratio: 1;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1.5rem rgb(255 255 255 / 4%),
+    0 0 0 3rem rgb(255 255 255 / 3%);
+  pointer-events: none;
+}
+
+.marketing-fresh-discovery--theme-cream .marketing-fresh-discovery__orbit {
+  border-color: rgb(15 76 76 / 14%);
+  box-shadow:
+    0 0 0 1.5rem rgb(15 76 76 / 4%),
+    0 0 0 3rem rgb(15 76 76 / 3%);
+}
+
+.marketing-fresh-slide {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  animation: marketing-fresh-slide-in 420ms ease both;
+}
+
+.marketing-fresh-slide__copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  width: min(48%, 31rem);
+  min-width: 0;
+  height: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding-bottom: 2.25rem;
+}
+
+.marketing-fresh-slide .marketing-fresh-discovery__eyebrow {
+  color: #bcebd2;
+  font-size: clamp(0.6875rem, 0.9vw, 0.75rem);
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.marketing-fresh-slide h3 {
+  display: -webkit-box;
+  max-width: 16ch;
+  margin: 0.75rem 0 0;
+  overflow: hidden;
+  color: #fff;
+  font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.04;
+  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.marketing-fresh-slide h3 a {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border-radius: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+  transition: none;
+}
+
+.marketing-fresh-slide h3 a:hover {
+  transform: none;
+}
+
+.marketing-fresh-slide h3 a:focus-visible,
+.marketing-fresh-slide__image-link:focus-visible,
+.marketing-fresh-slide__primary:focus-visible,
+.marketing-fresh-controls button:focus-visible {
+  outline: 3px solid var(--shoplink-brand-amber);
+  outline-offset: 4px;
+}
+
+.marketing-fresh-slide__shop {
+  max-width: 34ch;
+  margin: 0.75rem 0 0;
+  color: #e2f1e9;
+  font-size: clamp(0.875rem, 1.2vw, 1rem);
+  line-height: 1.4;
+}
+
+.marketing-fresh-slide__price {
+  margin: 0.75rem 0 0;
+  color: #fff;
+  font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.marketing-fresh-slide__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.marketing-fresh-slide__primary {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  padding: 0.65rem 1rem;
+  color: var(--shoplink-brand-teal-deep);
+  background: var(--shoplink-brand-amber);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition: transform 180ms ease;
+}
+
+.marketing-fresh-slide__primary:hover {
+  transform: translateY(-2px);
+}
+
+.marketing-fresh-slide__image-link {
+  position: absolute;
+  z-index: 1;
+  top: -8%;
+  right: -2%;
+  bottom: -10%;
+  display: flex;
+  width: 48%;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.marketing-fresh-discovery--carousel .marketing-fresh-slide__image-link {
+  display: flex;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  text-decoration: none;
+  transition: none;
+}
+
+.marketing-fresh-discovery--carousel .marketing-fresh-slide__image-link:hover {
+  transform: none;
+}
+
+.marketing-fresh-slide__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 1.5rem 1.4rem rgb(0 0 0 / 28%));
+  transform: rotate(2deg);
+  transition: transform 300ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.marketing-fresh-discovery--carousel:hover .marketing-fresh-discovery__surface {
+  box-shadow: 0 1.25rem 3rem rgb(11 58 58 / 24%);
+}
+
+.marketing-fresh-discovery--carousel:hover .marketing-fresh-slide__image {
+  transform: rotate(0) scale(1.04);
+}
+
+.marketing-fresh-discovery--theme-cream .marketing-fresh-slide .marketing-fresh-discovery__eyebrow {
+  color: #0f5c5e;
+}
+
+.marketing-fresh-discovery--theme-cream .marketing-fresh-slide h3,
+.marketing-fresh-discovery--theme-cream .marketing-fresh-slide__shop,
+.marketing-fresh-discovery--theme-cream .marketing-fresh-slide__price {
+  color: #0b3a3a;
+}
+
+.marketing-fresh-discovery--theme-cream .marketing-fresh-slide__image {
+  filter: drop-shadow(0 1.25rem 1rem rgb(10 61 63 / 18%));
+}
+
+.marketing-fresh-controls {
+  position: absolute;
+  z-index: 4;
+  right: clamp(1rem, 2vw, 1.5rem);
+  bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.marketing-fresh-controls button {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  color: #fff;
+  background: rgb(11 58 58 / 32%);
+  border: 1px solid rgb(255 255 255 / 45%);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 180ms ease, opacity 180ms ease;
+}
+
+.marketing-fresh-controls button:hover {
+  transform: translateY(-1px);
+}
+
+.marketing-fresh-controls__dots {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.marketing-fresh-controls .marketing-fresh-controls__dots button {
+  position: relative;
+  width: 2.75rem;
+  height: 2.75rem;
+  background: transparent;
+  border: 0;
+}
+
+.marketing-fresh-controls .marketing-fresh-controls__dots button::before {
+  display: block;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: rgb(255 255 255 / 72%);
+  border-radius: 50%;
+  content: "";
+}
+
+.marketing-fresh-controls .marketing-fresh-controls__dots button.is-active::before {
+  background: var(--shoplink-brand-amber);
+  transform: scale(1.35);
+}
+
+.marketing-fresh-controls .marketing-fresh-controls__dots button.is-active {
+  background: transparent;
+  border-radius: 0;
+  transform: none;
+}
+
+.marketing-fresh-discovery--theme-cream .marketing-fresh-controls > button {
+  color: #0b3a3a;
+  background: rgb(255 255 255 / 66%);
+  border-color: rgb(11 58 58 / 24%);
+}
+
+.marketing-fresh-discovery--theme-cream .marketing-fresh-controls .marketing-fresh-controls__dots button::before {
+  background: rgb(11 58 58 / 38%);
+}
+
+.marketing-fresh-discovery--theme-cream .marketing-fresh-controls .marketing-fresh-controls__dots button.is-active::before {
+  background: #0f5c5e;
+}
+
+.marketing-fresh-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.marketing-fresh-discovery--skeleton {
+  position: relative;
+  display: block;
+  height: clamp(22.5rem, 27vw, 25rem);
+  min-height: 22.5rem;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  border-radius: 1.5rem;
+}
+
+.marketing-fresh-discovery--skeleton .marketing-fresh-skeleton-panel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: inherit;
+}
+
+.marketing-fresh-skeleton-panel {
+  height: clamp(22.5rem, 27vw, 25rem);
+}
+
+@media (min-width: 641px) and (max-width: 1023px) {
+  .marketing-fresh-discovery--carousel,
+  .marketing-fresh-discovery--skeleton {
+    height: 22.5rem;
+    min-height: 22.5rem;
+  }
+
+  .marketing-fresh-slide {
+    padding: 1.25rem;
+  }
+
+  .marketing-fresh-slide__copy {
+    width: 48%;
+    padding-bottom: 2.5rem;
+  }
+
+  .marketing-fresh-slide h3 {
+    font-size: clamp(1.375rem, 2.7vw, 2rem);
+  }
+
+  .marketing-fresh-slide__image-link {
+    right: -3%;
+    width: 50%;
+  }
+
+  .marketing-fresh-slide__primary {
+    font-size: 0.8125rem;
+  }
+
+  .marketing-fresh-controls > button {
+    display: none;
+  }
+
+  .marketing-fresh-controls .marketing-fresh-controls__dots button {
+    width: 1.5rem;
+    height: 2.75rem;
+  }
+
+  .marketing-fresh-skeleton-panel {
+    height: 22.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .marketing-fresh-discovery--carousel,
+  .marketing-fresh-discovery--skeleton {
+    height: clamp(33rem, 120vw, 36rem);
+    min-height: 33rem;
+    border-radius: 1.5rem;
+  }
+
+  .marketing-fresh-slide {
+    padding: 0;
+  }
+
+  .marketing-fresh-slide__copy {
+    width: 100%;
+    height: auto;
+    padding: 1.5rem 1.25rem 0;
+  }
+
+  .marketing-fresh-slide h3 {
+    max-width: 17ch;
+    font-size: clamp(1.75rem, 8vw, 2.25rem);
+  }
+
+  .marketing-fresh-slide__shop {
+    margin-top: 0.5rem;
+  }
+
+  .marketing-fresh-slide__price {
+    margin-top: 0.5rem;
+  }
+
+  .marketing-fresh-slide__links {
+    margin-top: 0.875rem;
+  }
+
+  .marketing-fresh-slide__primary {
+    min-height: 2.75rem;
+  }
+
+  .marketing-fresh-slide__image-link {
+    top: 54%;
+    right: 0;
+    bottom: -7%;
+    width: 100%;
+  }
+
+  .marketing-fresh-slide__image {
+    width: 94%;
+    transform: rotate(1deg);
+  }
+
+  .marketing-fresh-controls {
+    right: 0.25rem;
+    bottom: 0.25rem;
+    left: 0.25rem;
+    justify-content: center;
+    gap: 0.125rem;
+  }
+
+  .marketing-fresh-controls button {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .marketing-fresh-controls > button {
+    display: none;
+  }
+
+  .marketing-fresh-controls .marketing-fresh-controls__dots button {
+    width: clamp(1.25rem, 6vw, 1.5rem);
+    height: 2.75rem;
+  }
+
+  .marketing-fresh-skeleton-panel {
+    height: clamp(33rem, 120vw, 36rem);
+    min-height: 33rem;
+  }
+
+  .marketing-fresh-layout--loading .marketing-fresh-skeleton-panel {
+    height: clamp(33rem, 120vw, 36rem);
+    min-height: 33rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marketing-fresh-slide,
+  .marketing-fresh-controls button,
+  .marketing-fresh-slide__primary,
+  .marketing-fresh-slide__image,
+  .marketing-fresh-skeleton-card,
+  .marketing-fresh-skeleton-panel {
+    animation: none;
+    transition: none;
+  }
+
+  .marketing-fresh-discovery--carousel:hover .marketing-fresh-slide__image,
+  .marketing-fresh-controls button:hover,
+  .marketing-fresh-slide__primary:hover {
+    transform: none;
+  }
+}

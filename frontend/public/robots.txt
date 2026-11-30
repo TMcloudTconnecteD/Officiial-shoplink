@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /profile
+Disallow: /my-orders
+Disallow: /my-rewards
+Disallow: /cart
+Disallow: /shipping
+Disallow: /placeorder
+
+Sitemap: https://deleon.co.ke/sitemap.xml

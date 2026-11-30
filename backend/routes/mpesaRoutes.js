@@ -5,11 +5,12 @@ import {
   queryPaymentStatus
 } from '../controllers/mpesaController.js';
 import { authenticate } from '../middlewares/authMiddlewares.js';
+import { paymentCallbackRateLimiter, paymentRateLimiter } from '../middlewares/rateLimiters.js';
 
 const router = express.Router();
 
 // Initiate STK push payment
-router.post('/initiate', authenticate, async (req, res) => {
+router.post('/initiate', authenticate, paymentRateLimiter, async (req, res) => {
   try {
     const { phoneNumber, amount, orderId } = req.body;
 
@@ -96,13 +97,12 @@ router.post('/initiate', authenticate, async (req, res) => {
 });
 
 // M-Pesa callback URL
-router.post('/callback', async (req, res) => {
+router.post('/callback', paymentCallbackRateLimiter, async (req, res) => {
   try {
     const result = await handleCallback(req.body);
     
     if (result.success) {
-      // Here you would typically update your database with the payment details
-      console.log('Payment successful:', result.data);
+      console.info('M-Pesa callback reconciled with Safaricom.');
       res.status(200).json({ ResultCode: 0, ResultDesc: 'Success' });
     } else {
       console.log('Payment failed:', result.error);

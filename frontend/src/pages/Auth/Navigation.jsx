@@ -17,13 +17,15 @@ import {
   FaStore,
   FaTags,
   FaUsers,
+  FaUserPlus,
 } from "react-icons/fa";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useNavigate, useLocation } from "react-router-dom";
+import { toast } from "react-toastify";
 import { useLogoutMutation } from "../../redux/Api/usersApiSlice.js";
 import { useGetProductsQuery } from "../../redux/Api/productApiSlice.js";
 import { useFetchShopsQuery } from "../../redux/Api/shopApiSlice.js";
-import { logout } from "../../redux/features/auth/authSlice.js";
+import { forgetAccount, logout } from "../../redux/features/auth/authSlice.js";
 import {
   useGetNotificationsQuery,
   useMarkNotificationReadMutation,
@@ -37,9 +39,11 @@ import {
   clearFavorites,
   loadFavoritesForUser,
 } from "../../redux/features/favorites/favoriteSlice.js";
+import { apiSlice } from "../../redux/Api/apiSlice.js";
 
 const Navigation = () => {
   const { userInfo } = useSelector((state) => state.auth);
+  const knownAccounts = useSelector((state) => state.auth.knownAccounts || []);
   const { cartItems } = useSelector((state) => state.cart);
   const favorites = useSelector((state) => Array.isArray(state.favorites) ? state.favorites : []);
   const dispatch = useDispatch();
@@ -81,18 +85,40 @@ const Navigation = () => {
 
   const favoriteCount = Number(Array.isArray(favorites) ? favorites.length : 0);
   const cartCount = cartItems?.reduce((a, c) => a + (c.qty || 1), 0) || 0;
+  const activeAccountId = String(userInfo?._id || userInfo?.id || "");
 
   const logoutHandler = async () => {
     try {
       await logoutApiCall().unwrap();
     } catch (error) {
       console.error("Could not log out cleanly:", error);
-    } finally {
-      dispatch(clearCartItems());
-      dispatch(clearFavorites());
-      dispatch(logout());
-      navigate("/login");
+      toast.error("ShopLink could not securely sign you out. Please try again.");
+      return;
     }
+    dispatch(clearCartItems());
+    dispatch(clearFavorites());
+    dispatch(apiSlice.util.resetApiState());
+    dispatch(logout());
+    navigate("/login");
+  };
+
+  const startAccountLogin = async (email = "") => {
+    try {
+      await logoutApiCall().unwrap();
+    } catch (error) {
+      console.error("Could not securely end the current session:", error);
+      toast.error("ShopLink could not securely switch accounts. Please try again.");
+      return;
+    }
+
+    dispatch(loadCartForUser(null));
+    dispatch(loadFavoritesForUser(null));
+    dispatch(apiSlice.util.resetApiState());
+    dispatch(logout({ preserveAccountData: true }));
+    setDropdownOpen(false);
+    const query = new URLSearchParams({ addAccount: "1" });
+    if (email) query.set("email", email);
+    navigate(`/login?${query.toString()}`);
   };
 
   const handleDownloadApp = () => {
@@ -362,12 +388,57 @@ const Navigation = () => {
                       <span>Signed in as</span>
                       <strong>{userInfo.username}</strong>
                     </div>
+                    <section className="shoplink-account-switcher" aria-label="Accounts on this device">
+                      <div className="shoplink-account-switcher__heading">
+                        <strong>Accounts on this device</strong>
+                        <span>{knownAccounts.length}/3</span>
+                      </div>
+                      {knownAccounts.map((account) => {
+                        const isCurrentAccount = account.id === activeAccountId;
+                        return (
+                          <div className="shoplink-account-switcher__row" key={account.id}>
+                            <button
+                              type="button"
+                              className="shoplink-account-switcher__identity"
+                              onClick={() => !isCurrentAccount && startAccountLogin(account.email)}
+                              disabled={isCurrentAccount}
+                              role="menuitem"
+                              aria-current={isCurrentAccount ? "true" : undefined}
+                            >
+                              <strong>{account.username}</strong>
+                              <span>{account.email}{isCurrentAccount ? " · Current" : ""}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="shoplink-account-switcher__forget"
+                              onClick={() => dispatch(forgetAccount(account.id))}
+                              aria-label={`Forget ${account.email} on this device`}
+                              title="Forget this account on this device"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        className="shoplink-account-switcher__add"
+                        onClick={() => startAccountLogin()}
+                        disabled={knownAccounts.length >= 3}
+                        role="menuitem"
+                      >
+                        <FaUserPlus aria-hidden="true" />
+                        {knownAccounts.length >= 3 ? "Remove an account to add another" : "Add account"}
+                      </button>
+                      <p>Switching asks you to sign in again. Passwords and extra login tokens aren’t saved here.</p>
+                    </section>
                     <ul>
                       <li><Link role="menuitem" to="/my-orders" onClick={handleOptionClick}><FaBox aria-hidden="true" /> My Orders</Link></li>
                       <li><Link role="menuitem" to="/my-rewards" onClick={handleOptionClick}><FaGift aria-hidden="true" /> My Rewards</Link></li>
                       <li><Link role="menuitem" to="/profile" onClick={handleOptionClick}><FaCog aria-hidden="true" /> Account settings</Link></li>
                       {userInfo.isAdmin && (
                         <>
+                          <li><Link role="menuitem" to="/admin/my-shop" onClick={handleOptionClick}><FaStore aria-hidden="true" /> My shop</Link></li>
                           <li><Link role="menuitem" to="/admin/productlist" onClick={handleOptionClick}><FaTags aria-hidden="true" /> Products</Link></li>
                           <li><Link role="menuitem" to="/admin/orderlist" onClick={handleOptionClick}><FaBox aria-hidden="true" /> Orders</Link></li>
                         </>

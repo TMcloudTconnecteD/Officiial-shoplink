@@ -1019,6 +1019,98 @@ body {
   white-space: nowrap;
 }
 
+.shoplink-account-switcher {
+  display: grid;
+  gap: 5px;
+  padding: 9px 5px 10px;
+  border-bottom: 1px solid #e8efeb;
+}
+
+.shoplink-account-switcher__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 7px 3px;
+  color: #52665a;
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
+.shoplink-account-switcher__heading span {
+  color: #748179;
+  font-variant-numeric: tabular-nums;
+}
+
+.shoplink-account-switcher__row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 3px;
+  border-radius: 10px;
+}
+
+.shoplink-account-switcher__identity {
+  display: grid !important;
+  min-width: 0;
+  gap: 2px !important;
+  padding: 7px 8px !important;
+}
+
+.shoplink-account-switcher__identity strong,
+.shoplink-account-switcher__identity span {
+  overflow: hidden;
+  max-width: 190px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shoplink-account-switcher__identity strong {
+  font-size: 0.77rem;
+}
+
+.shoplink-account-switcher__identity span {
+  color: #748179;
+  font-size: 0.67rem;
+  font-weight: 500;
+}
+
+.shoplink-account-switcher__identity:disabled {
+  cursor: default !important;
+  opacity: 0.76;
+}
+
+.shoplink-account-switcher__forget {
+  width: 30px !important;
+  min-width: 30px;
+  justify-content: center;
+  padding: 6px !important;
+  color: #718078 !important;
+  font-size: 1.15rem !important;
+}
+
+.shoplink-account-switcher__add {
+  color: #12583f !important;
+}
+
+.shoplink-account-switcher__add:disabled {
+  color: #748179 !important;
+  cursor: not-allowed !important;
+}
+
+.shoplink-account-switcher__add:focus-visible,
+.shoplink-account-switcher__identity:focus-visible,
+.shoplink-account-switcher__forget:focus-visible {
+  outline: 2px solid var(--shoplink-brand-teal);
+  outline-offset: 2px;
+}
+
+.shoplink-account-switcher p {
+  margin: 1px 7px 0;
+  color: #748179;
+  font-size: 0.63rem;
+  line-height: 1.4;
+}
+
 .shoplink-header__dropdown ul {
   display: grid;
   gap: 2px;

@@ -16,6 +16,7 @@ import "react-toastify/dist/ReactToastify.css";
 import { FaArrowRight, FaBolt, FaSearch, FaStore, FaTag } from "react-icons/fa";
 import { getOptimizedProductImage } from "../utils/imageOptimization";
 import { useGetPromoSettingsQuery } from "../redux/Api/marketingApiSlice";
+import TrendingNowStrip from "../components/marketing/TrendingNowStrip";
 import "./ShopUpdated.css";
 
 const ShopUpdated = () => {
@@ -320,6 +321,8 @@ const ShopUpdated = () => {
               ))}
             </div>
           </div>
+
+          {!keyword && <TrendingNowStrip />}
 
           <div className="shop-catalog-layout">
             <aside

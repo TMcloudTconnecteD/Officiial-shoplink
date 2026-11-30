@@ -8,7 +8,11 @@ import Loader from '../../components/Loader'
 import './Login.css'
 
 const Login = () => {
-  const [email, setEmail] = useState('')
+  const { search } = useLocation()
+  const sp = new URLSearchParams(search)
+  const redirect = sp.get('redirect') || '/'
+  const isAddingAccount = sp.get('addAccount') === '1'
+  const [email, setEmail] = useState(() => sp.get('email') || '')
   const [password, setPassword] = useState('')
 
   const dispatch = useDispatch()
@@ -16,10 +20,6 @@ const Login = () => {
 
   const [login, { isLoading }] = useLoginMutation()
   const { userInfo } = useSelector(state => state.auth)
-
-  const { search } = useLocation()
-  const sp = new URLSearchParams(search)
-  const redirect = sp.get('redirect') || '/'
 
   useEffect(() => {
     if (userInfo) {
@@ -51,8 +51,12 @@ const Login = () => {
       <section className="login-card">
         <div className="login-panel">
           <p className="login-eyebrow">Welcome back</p>
-          <h1 className="login-title">Sign in to ShopLink</h1>
-          <p className="login-description">Shop local, track your orders, and save your favorites.</p>
+          <h1 className="login-title">{isAddingAccount ? 'Sign in to your account' : 'Sign in to ShopLink'}</h1>
+          <p className="login-description">
+            {isAddingAccount
+              ? 'Authenticate to add or switch accounts. ShopLink saves account names only, never extra passwords or login tokens.'
+              : 'Shop local, track your orders, and save your favorites.'}
+          </p>
 
           <form onSubmit={handleSubmit} className="login-form">
             <div className="login-field">
@@ -118,7 +122,7 @@ const Login = () => {
             </p>
             <div>
               <a
-                href="/clerk-auth?mode=signin"
+                href={`/clerk-auth?mode=signin${isAddingAccount ? '&addAccount=1' : ''}`}
                 className="login-clerk-link"
               >
                 Sign in with Clerk

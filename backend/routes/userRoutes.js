@@ -1,55 +1,67 @@
 import express from "express";
 import { changeCurrentUserPassword, createUser, deleteUserById, getAllUsers, getCurrentUserProfile, getUserById, logUser,logoutCurrentUser, updateCurrentUserProfile, updateUserById } from "../controllers/userController.js";
 import { authenticate, authorizeAdmin, authorizeSuperAdmin } from "../middlewares/authMiddlewares.js";
-import { get } from "mongoose";
+import { authRateLimiter, registrationRateLimiter } from "../middlewares/rateLimiters.js";
+import { Clerk } from "@clerk/clerk-sdk-node";
 const router = express.Router();
 
-router.route("/").post(createUser)
+router.route("/").post(registrationRateLimiter, createUser)
 .get(authenticate, authorizeAdmin, authorizeSuperAdmin, getAllUsers)
 
-router.post("/auth", logUser)
-router.post('/clerk', async (req, res) => {
-	// Endpoint to create/find a user coming from Clerk.
-	// If CLERK_SECRET_KEY is set and a Clerk token is provided in Authorization, attempt verification.
+router.post("/auth", authRateLimiter, logUser)
+router.post('/clerk', authRateLimiter, async (req, res) => {
 	try {
-		const { email, username } = req.body;
+		const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+		const username = typeof req.body?.username === "string" ? req.body.username.trim().slice(0, 80) : "";
 		const referralCode = typeof req.body?.referralCode === 'string'
 			? req.body.referralCode.trim().toUpperCase()
 			: '';
-		if (!email) return res.status(400).json({ message: 'Email required' });
+		const clerkSessionToken = req.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+		if (!process.env.CLERK_SECRET_KEY) {
+			return res.status(503).json({ message: 'Clerk sign-in is temporarily unavailable.' });
+		}
+		if (!clerkSessionToken) return res.status(401).json({ message: 'A valid Clerk session is required.' });
 
-		// optional verification
-		const authHeader = (req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
-		if (authHeader && process.env.CLERK_SECRET_KEY) {
-			try {
-				const { Clerk } = await import('@clerk/clerk-sdk-node');
-				const clerk = new Clerk({ secretKey: process.env.CLERK_SECRET_KEY });
-				// best-effort verification: try to verify session token
-				let verified = null;
-				if (clerk?.sessions?.verifySessionToken) {
-					verified = await clerk.sessions.verifySessionToken(authHeader);
-				}
-				// if verified has user_id we can trust it; else continue but log
-				if (!verified) console.warn('Clerk token present but verification returned empty');
-			} catch (err) {
-				console.warn('Clerk verification skipped/failed:', err.message || err);
+		let clerkUser;
+		try {
+			const clerk = new Clerk({ secretKey: process.env.CLERK_SECRET_KEY });
+			const verifiedSession = await clerk.sessions.verifySessionToken(clerkSessionToken);
+			if (!verifiedSession?.sub) {
+				return res.status(401).json({ message: 'The Clerk session could not be verified.' });
 			}
+			clerkUser = await clerk.users.getUser(verifiedSession.sub);
+		} catch (verificationError) {
+			console.error('Clerk identity verification failed.');
+			return res.status(verificationError?.status === 401 || verificationError?.status === 403 ? 401 : 503)
+				.json({ message: 'Clerk sign-in could not verify your account. Please try again.' });
 		}
 
-		// lazy import to avoid circular issues
+		const primaryEmail = clerkUser.emailAddresses?.find(
+			(address) => address.id === clerkUser.primaryEmailAddressId
+		);
+		const verifiedEmail = primaryEmail?.verification?.status === 'verified'
+			? primaryEmail.emailAddress.trim().toLowerCase()
+			: '';
+		if (!verifiedEmail || !email || email !== verifiedEmail) {
+			return res.status(403).json({ message: 'The verified Clerk email does not match this account.' });
+		}
+
 		const User = (await import('../models/userModel.js')).default;
 		const Referral = (await import('../models/referralModel.js')).default;
 		const createToken = (await import('../utils/createToken.js')).default;
 
-		let user = await User.findOne({ email });
+		let user = await User.findOne({ email: verifiedEmail });
 		if (!user) {
 			const referrer = referralCode ? await User.findOne({ referralCode }).select('_id') : null;
 			if (referralCode && !referrer) return res.status(400).json({ message: 'That referral code is not valid.' });
-			// create a random password (user will log in via Clerk)
 			const bcrypt = await import('bcryptjs');
 			const salt = await bcrypt.genSalt(10);
 			const hashedPassword = await bcrypt.hash(Math.random().toString(36).slice(-8), salt);
-			user = new User({ username: username || email.split('@')[0], email, password: hashedPassword });
+			user = new User({
+				username: username || verifiedEmail.split('@')[0],
+				email: verifiedEmail,
+				password: hashedPassword,
+			});
 			await user.save();
 			if (referrer && referrer._id.toString() !== user._id.toString()) {
 				try {
@@ -77,7 +89,7 @@ router.post('/clerk', async (req, res) => {
 			token,
 		});
 	} catch (err) {
-		console.error('clerk sync error', err);
+		console.error('Clerk account synchronization failed:', err);
 		return res.status(500).json({ message: 'Clerk sync failed' });
 	}
 });

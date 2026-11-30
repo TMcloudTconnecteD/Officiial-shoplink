@@ -34,7 +34,7 @@ const cartSlice = createSlice({
   reducers: {
     // call this after login to load the user's cart
     loadCartForUser: (state, action) => {
-      const userId = action.payload || getCurrentUserId();
+      const userId = action.payload ?? getCurrentUserId();
       const loaded = loadCartFromStorage(userId);
       state.cartItems = loaded.cartItems || [];
       state.shippingAddress = loaded.shippingAddress || {};

@@ -22,6 +22,7 @@ Add screenshots here after product capture and design sign-off.
 - `/shops/all` remains the existing location-based destination experience. The separate `/malls` experience lists explicitly unlocked malls and opens a mall storefront page with child-shop sections, featured products, live activity, and a cross-shop rewards nudge.
 - Shop owners unlock a mall at 5,000 lifetime earned points without spending points. Each 1,000 additional lifetime earned points unlocks another child-shop slot. The mall owner manages the parent and child shops using the existing shop-admin ownership scope.
 - In-app notifications for rider decisions, orders, and payment confirmations
+- Account dropdown can remember up to three account labels per browser profile and requires a fresh sign-in to switch; it does not persist extra passwords or session tokens
 - Community feed with posts, likes, and comments
 - AI budget planner for product planning
 - Responsive mobile-first shopping experience
@@ -263,3 +264,27 @@ npm run dev
 - Hardened the frontend foundation with consistent design tokens.
 - Added a production-ready README scaffold.
 - Stabilized the app shell around a premium dark-teal aesthetic.
+
+## Security features and deployment checklist
+
+### Application protections
+
+- Clerk account synchronization requires a server-verified Clerk session and a verified primary email matching the requested ShopLink account.
+- The account dropdown remembers up to three account names/emails in the current browser profile. Switching accounts signs out the active session and requires the next account to authenticate; additional passwords and tokens are not stored. This is a browser convenience limit, not a server-enforced device limit.
+- Order details and receipts are limited to the owning customer, the relevant shop owner, or a super admin. Guest orders use a random, order-specific access token; the database stores only its SHA-256 hash, and the token expires after 30 days.
+- M-Pesa callbacks are reconciled against Safaricom's status API, the stored checkout request ID, and the order total before an order is marked paid.
+- Express applies per-IP rate limits to API traffic, registration, sign-in, Clerk synchronization, M-Pesa initiation, and payment callbacks. The current rate-limit store is in process memory; use a shared store if the backend is scaled to multiple instances.
+- Request bodies are limited to 1 MB. Production proxy trust defaults to one hop and can be set with `TRUST_PROXY_HOPS` to match the hosting topology.
+- API responses are sent with no-store cache headers. Production CORS requires explicit `ALLOWED_ORIGINS` entries; localhost defaults are development-only. Avoid the unsafe `ALLOW_ALL_ORIGINS=true` override.
+
+### Required secret response
+
+Never commit `.env` files. The repository ignore rules exclude local environment files; use the hosting provider's secret manager for production values. A previously committed secret remains exposed in Git history even after a file is ignored or removed. Rotate all credentials that were present in the tracked environment file (including database, JWT, payment, media, and messaging credentials) before production use. History cleanup requires a coordinated repository rewrite and credential rotation; do not treat a normal file deletion as revocation.
+
+### Hosting and DDoS protection
+
+Application rate limits reduce abusive request volume but do not stop volumetric or distributed denial-of-service attacks. Configure and verify the hosting provider's edge protections, WAF/CDN, TLS, request-size limits, and alerting. This repository cannot confirm the active Render service settings or whether an external WAF is enabled. For multi-instance deployments, configure a shared rate-limit store and an appropriate edge-level rate limit.
+
+### Security reporting
+
+Do not publish credentials or exploit details in public issues. Report suspected security problems privately to the repository maintainers and include only the affected feature and a safe reproduction summary.

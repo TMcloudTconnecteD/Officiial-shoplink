@@ -12,7 +12,6 @@ import Product from "./products/Product";
 import HeroSection from "../components/sections/HeroSection";
 import CategoryStrip from "../components/sections/CategoryStrip";
 import TrustSection from "../components/sections/TrustSection";
-import TrendingNowStrip from "../components/marketing/TrendingNowStrip";
 import FreshDropsCarousel from "../components/marketing/FreshDropsCarousel";
 import SellerSpotlightCard from "../components/marketing/SellerSpotlightCard";
 import { getOptimizedProductImage } from "../utils/imageOptimization";
@@ -99,16 +98,6 @@ const HomeUpdated1 = () => {
       <MotionConfig reducedMotion="user">
       <main className="home-page">
         <HeroSection />
-
-        <Motion.div
-          className="home-section-reveal"
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.08 }}
-          transition={{ duration: 0.45 }}
-        >
-          <TrendingNowStrip />
-        </Motion.div>
 
         <Motion.div
           className="home-section-reveal"

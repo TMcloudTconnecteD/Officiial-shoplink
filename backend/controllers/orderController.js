@@ -7,6 +7,7 @@ import axios from "axios";
 import PDFDocument from "pdfkit"; // npm i pdfkit
 import { sendWatiMessage } from "../utils/wati.js";
 import { generateOrderReceiptNumber } from "../utils/orderReceipt.js";
+import { createGuestOrderAccess, verifyGuestOrderAccess } from "../utils/guestOrderAccess.js";
 import { notifyAdmins, notifyUser } from "../services/notificationBadgeService.js";
 import VoucherRedemption from "../models/voucherRedemptionModel.js";
 import RewardCredit from "../models/rewardCreditModel.js";
@@ -56,6 +57,21 @@ const sellerStatusLabels = {
 const isOrderShopAdmin = (user, order) => Boolean(
   (user?.isAdmin || user?.isSuperAdmin)
   && (user.isSuperAdmin || order.shop?.owner?.toString() === user._id.toString())
+);
+
+const isAllowedOrderUser = (user, order) => {
+  if (!user) return false;
+  if (user.isSuperAdmin || order.user?._id?.toString() === user._id.toString()) return true;
+  return order.shop?.owner?.toString() === user._id.toString()
+    || order.shopFulfillments?.some(
+      (fulfillment) => fulfillment.shop?.owner?.toString() === user._id.toString()
+    );
+};
+
+const hasGuestOrderAccess = (order, token) => (
+  !order.user
+  && order.guestAccessTokenExpiresAt > new Date()
+  && verifyGuestOrderAccess(token, order.guestAccessTokenHash)
 );
 
 const isShopAdminForShop = (user, shop) => Boolean(
@@ -466,10 +482,13 @@ const createOrder = async (req, res) => {
     delete shippingAddressCleaned.address; // remove old 'address'
 
     // Create new order
+    const guestAccess = req.user ? null : createGuestOrderAccess();
     const order = new Order({
       orderItems: dbOrderItems,
       // Support guest checkout - user is optional
       user: req.user ? req.user._id : undefined,
+      guestAccessTokenHash: guestAccess?.tokenHash,
+      guestAccessTokenExpiresAt: guestAccess ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : undefined,
       shop,
       shippingAddress: shippingAddressCleaned,
       paymentMethod,
@@ -625,7 +644,13 @@ const createOrder = async (req, res) => {
       console.error("WATI notification error:", err);
     }
 
-    res.status(201).json(createdOrder);
+    const responseOrder = createdOrder.toObject();
+    delete responseOrder.guestAccessTokenHash;
+    delete responseOrder.guestAccessTokenExpiresAt;
+    res.status(201).json({
+      ...responseOrder,
+      ...(guestAccess ? { guestAccessToken: guestAccess.token } : {}),
+    });
   } catch (error) {
     console.error("Error in createOrder:", error);
     if (reservedPoints && req.user?._id) {
@@ -1029,6 +1054,7 @@ const calculateTotalSalesByDate = async (req, res) => {
 const findOrderById = async (req, res) => {
   try {
     const order = await Order.findById(req.params.id)
+      .select("+guestAccessTokenHash +guestAccessTokenExpiresAt")
       .populate("user", "username email")
       .populate("shop", "name location owner")
       .populate("statusHistory.actor", "username")
@@ -1037,22 +1063,16 @@ const findOrderById = async (req, res) => {
       .populate("orderItems.shop", "name");
 
     if (order) {
-      const isFulfillmentShopAdmin = order.shopFulfillments.some(
-        (fulfillment) => fulfillment.shop?.owner?.toString() === req.user?._id?.toString()
-      );
-      if (
-        req.user
-        && !req.user.isSuperAdmin
-        && order.shop?.owner?.toString() !== req.user._id.toString()
-        && !isFulfillmentShopAdmin
-        && order.user?._id?.toString() !== req.user._id.toString()
-      ) {
-        return res.status(403).json({ message: "You cannot view another shop's order" });
+      if (!isAllowedOrderUser(req.user, order) && !hasGuestOrderAccess(order, req.headers["x-guest-order-token"])) {
+        return res.status(req.user ? 403 : 401).json({ message: "You are not authorized to view this order." });
       }
       if (!order.shippingAddress.shopName && order.shop && order.shop.name) {
         order.shippingAddress.shopName = order.shop.name;
       }
-      res.json(order);
+      const responseOrder = order.toObject();
+      delete responseOrder.guestAccessTokenHash;
+      delete responseOrder.guestAccessTokenExpiresAt;
+      res.json(responseOrder);
     } else {
       res.status(404).json({ message: "Order not found" });
     }
@@ -1485,10 +1505,15 @@ const getReceipt = async (req, res) => {
   try {
     console.log(`getReceipt called for order id: ${req.params.id}`);
     const order = await Order.findById(req.params.id)
+      .select("+guestAccessTokenHash +guestAccessTokenExpiresAt")
       .populate("user", "username email")
-      .populate("shop", "name location");
+      .populate("shop", "name location owner")
+      .populate("shopFulfillments.shop", "owner");
 
     if (!order) return res.status(404).json({ message: "Order not found" });
+    if (!isAllowedOrderUser(req.user, order) && !hasGuestOrderAccess(order, req.headers["x-guest-order-token"])) {
+      return res.status(req.user ? 403 : 401).json({ message: "You are not authorized to access this receipt." });
+    }
     if (!order.isPaid) return res.status(400).json({ message: "Order not paid yet" });
 
     // force a single A5 sheet – prevent automatic multi-page output

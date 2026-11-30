@@ -148,6 +148,8 @@ const Order = () => {
       const token = userInfo?.token;
       const headers = {};
       if (token) headers.Authorization = `Bearer ${token}`;
+      const guestAccessToken = sessionStorage.getItem(`shoplink_guest_order_${order._id}`);
+      if (guestAccessToken) headers["x-guest-order-token"] = guestAccessToken;
 
       // Try configured API URL first (with cache-buster), then fall back to relative path (also cache-busted)
       const ts = Date.now();
@@ -170,8 +172,7 @@ const Order = () => {
       if ((!res || !res.ok)) res = await tryFetch(backendPrimary, headers);
       // 4) finally try relative path
       if ((!res || !res.ok)) {
-        // try fallback without auth header (public endpoint)
-        res = await tryFetch(fallback, {});
+        res = await tryFetch(fallback, headers);
       }
 
       if (!res.ok) {

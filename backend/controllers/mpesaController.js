@@ -138,30 +138,61 @@ const handleCallback = async (callbackData) => {
       return { success: false, error: 'Invalid M-Pesa callback payload', message: 'Invalid callback payload' };
     }
     const { ResultCode, ResultDesc, CallbackMetadata } = stkCallback;
-    
+    const checkoutId = stkCallback.CheckoutRequestID;
+    if (typeof checkoutId !== 'string' || !checkoutId.trim()) {
+      return { success: false, error: 'Missing M-Pesa checkout reference', message: 'Invalid callback reference' };
+    }
+
+    const gatewayStatus = await queryPaymentStatus(checkoutId);
+    if (!gatewayStatus.success) {
+      return { success: false, error: 'Could not verify the transaction with Safaricom', message: 'Payment verification is unavailable' };
+    }
+    const gatewayResultCode = Number(gatewayStatus.data?.ResultCode);
+    if (!Number.isInteger(gatewayResultCode)) {
+      return { success: false, error: 'Safaricom returned an invalid payment status', message: 'Invalid payment status' };
+    }
+
+    const Order = (await import('../models/orderModel.js')).default;
+    const verifiedOrder = await Order.findOne({ checkoutRequestId: checkoutId });
+    if (!verifiedOrder) {
+      console.error('M-Pesa callback did not match a known checkout request', { checkoutId });
+      return { success: false, error: 'No matching order found', message: 'No matching order found' };
+    }
+
+    if (gatewayResultCode !== 0) {
+      if (Number(ResultCode) !== 0) {
+        await Order.updateOne(
+          {
+            _id: verifiedOrder._id,
+            isPaid: false,
+            'paymentConfirmation.gatewayStatus': 'PENDING',
+          },
+          { $set: { 'paymentConfirmation.gatewayStatus': 'FAILED' } }
+        );
+      }
+      return {
+        success: false,
+        error: String(gatewayStatus.data?.ResultDesc || ResultDesc || 'M-Pesa payment was not completed'),
+        message: 'Payment failed',
+      };
+    }
+
+    if (Number(ResultCode) !== 0) {
+      return { success: false, error: 'Callback status does not match Safaricom status', message: 'Payment status mismatch' };
+    }
+
     if (Number(ResultCode) === 0) {
       const metadata = (Array.isArray(CallbackMetadata?.Item) ? CallbackMetadata.Item : []).reduce((acc, item) => {
-        acc[item.Name] = item.Value;
+        if (typeof item?.Name === 'string') acc[item.Name] = item.Value;
         return acc;
       }, {});
+      if (Number(metadata.Amount) !== Math.round(Number(verifiedOrder.totalPrice))) {
+        return { success: false, error: 'M-Pesa amount does not match the order total', message: 'Payment amount mismatch' };
+      }
 
       // Attempt to update order in DB by matching checkoutRequestId (preferred), then AccountReference
       try {
-        const Order = (await import('../models/orderModel.js')).default;
-        const checkoutId = stkCallback.CheckoutRequestID || null;
-
-        let order = null;
-        if (checkoutId) {
-          order = await Order.findOne({ checkoutRequestId: checkoutId });
-        }
-
-        if (!order) {
-          // As a last resort, try to search by MpesaReceiptNumber in paymentResult.id
-          const receipt = metadata['MpesaReceiptNumber'] || null;
-          if (receipt) {
-            order = await Order.findOne({ 'paymentResult.id': receipt });
-          }
-        }
+        const order = verifiedOrder;
 
         if (order && !order.isPaid) {
           const paidAt = new Date();
@@ -232,11 +263,10 @@ const handleCallback = async (callbackData) => {
             results.filter((result) => result.status === 'rejected')
               .forEach((result) => console.error('M-Pesa payment notification failed:', result.reason));
           }
-        } else if (!order) {
-          console.error('M-Pesa payment succeeded but no order matched the callback', { checkoutId });
         }
       } catch (e) {
-        console.warn('Failed to update order from callback:', e.message);
+        console.error('Failed to persist verified M-Pesa payment:', e);
+        return { success: false, error: 'Could not save the verified payment', message: 'Payment update failed' };
       }
 
       return {
@@ -244,23 +274,6 @@ const handleCallback = async (callbackData) => {
         data: metadata,
         message: 'Payment completed successfully'
       };
-    }
-
-    const checkoutId = stkCallback.CheckoutRequestID || null;
-    if (checkoutId) {
-      try {
-        const Order = (await import('../models/orderModel.js')).default;
-        await Order.updateOne(
-          {
-            checkoutRequestId: checkoutId,
-            isPaid: false,
-            'paymentConfirmation.gatewayStatus': 'PENDING',
-          },
-          { $set: { 'paymentConfirmation.gatewayStatus': 'FAILED' } }
-        );
-      } catch (updateError) {
-        console.error('Failed to record M-Pesa failure against order:', updateError.message);
-      }
     }
 
     return {

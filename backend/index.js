@@ -22,6 +22,7 @@ import sellerRoutes from './routes/sellerRoutes.js';
 import marketingRoutes from './routes/marketingRoutes.js';
 import { startCartNudgeWorker } from './controllers/marketingController.js';
 import { startRiderSuspensionCleanupWorker } from './controllers/riderController.js';
+import { apiRateLimiter } from './middlewares/rateLimiters.js';
 
 dotenv.config();
 const port = process.env.PORT || 8000;
@@ -40,6 +41,13 @@ if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && proce
 }
 
 const app = express();
+if (process.env.NODE_ENV === 'production') {
+  const configuredProxyHops = Number(process.env.TRUST_PROXY_HOPS || 1);
+  app.set(
+    'trust proxy',
+    Number.isInteger(configuredProxyHops) && configuredProxyHops > 0 ? configuredProxyHops : 1
+  );
+}
 
 // Ensure uploads directory exists at startup (safety for multer)
 import fs from 'fs';
@@ -54,7 +62,7 @@ try {
 }
 
 // Add CORS middleware
-const defaultOrigins = [
+const localDevelopmentOrigins = [
   'http://localhost:8000',
   'http://localhost:5173',
   'http://localhost:5174',
@@ -62,7 +70,11 @@ const defaultOrigins = [
   'http://127.0.0.1:5174',
 ];
 const envOrigins = process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',').map(s => s.trim()) : [];
+const defaultOrigins = process.env.NODE_ENV === 'production' ? [] : localDevelopmentOrigins;
 const allowedOrigins = [...new Set([...defaultOrigins, ...envOrigins])];
+if (process.env.NODE_ENV === 'production' && !envOrigins.length && process.env.ALLOW_ALL_ORIGINS !== 'true') {
+  console.error('ALLOWED_ORIGINS must contain the production frontend origin(s).');
+}
 
 const corsOptions = {
   origin: function (origin, cb) {
@@ -78,11 +90,6 @@ const corsOptions = {
   credentials: true,
 };
 
-app.use((req, res, next) => {
-  res.setHeader('X-Allowed-Origins', allowedOrigins.join(','));
-  next();
-});
-
 app.use(cors(corsOptions));
 
 // Prevent CDN/Edge caching of API endpoints. Some CDNs (e.g. Cloudflare, Render)
@@ -92,14 +99,15 @@ app.use('/api', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0, s-maxage=0');
   next();
 });
+app.use('/api', apiRateLimiter);
 
 app.use((req, res, next) => {
-  console.log(`${new Date().toISOString()} -> ${req.method} ${req.originalUrl}`);
+  console.log(`${new Date().toISOString()} -> ${req.method} ${req.path}`);
   next();
 });
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(cookieParser());
 
 app.use('/api/users', userRoutes);

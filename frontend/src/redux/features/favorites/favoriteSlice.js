@@ -32,7 +32,7 @@ const favoriteSlice = createSlice({
   initialState,
   reducers: {
     loadFavoritesForUser: (state, action) => {
-      const userId = action.payload || getCurrentUserId();
+      const userId = action.payload ?? getCurrentUserId();
       const loaded = loadFavoritesFromStorage(userId);
       return loaded;
     },

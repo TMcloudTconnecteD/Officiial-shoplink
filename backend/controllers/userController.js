@@ -106,16 +106,15 @@ return res.status(200).json({
 });
 
 const logoutCurrentUser = asyncHandler(async (req, res) => {
-    
-    res.cookie("jwt", "", {
+    const isProd = process.env.NODE_ENV === "production";
+    res.clearCookie("jwt", {
         httpOnly: true,
-        expires: new Date(0),
-
-    })
-    //CHECK FOR POSSBLY WRTNG RES,SEND LOGGED OUT SUCCESSFULLY....
-    res.status(200).json("Logged out successfully!👋")
-
-})
+        secure: isProd,
+        sameSite: isProd ? "none" : "lax",
+        path: "/",
+    });
+    res.status(200).json({ message: "Logged out successfully." });
+});
 
 const getAllUsers = asyncHandler(async (req, res) => {
 const users = await User.find({});

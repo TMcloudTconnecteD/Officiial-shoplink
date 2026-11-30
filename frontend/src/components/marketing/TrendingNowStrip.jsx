@@ -17,7 +17,7 @@ const TrendingNowStrip = () => {
   if (!enabled || !products.length) return null;
 
   return (
-    <section className="marketing-section marketing-section--trending" aria-label="Trending products">
+    <section className="marketing-section marketing-section--trending marketing-section--trending-shop" aria-label="Trending products">
       <div className="marketing-section__heading">
         <div className="marketing-section__title">
           <span className="marketing-section__icon marketing-section__icon--trending"><FaFire aria-hidden="true" /></span>
@@ -35,7 +35,7 @@ const TrendingNowStrip = () => {
             key={product._id}
             product={product}
             module="trendingNow"
-            badge={`${product.orderCount || 0} orders`}
+            variant="fresh"
           />
         ))}
       </div>

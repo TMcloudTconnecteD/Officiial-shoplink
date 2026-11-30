@@ -37,12 +37,11 @@ router.route("/:id/status").put(authenticate, updateOrderStatus);
 router.route("/:id/confirm-receipt").put(authenticate, confirmOrderReceipt);
 router.route("/:id/restore-reward-points").post(authenticate, restoreOrderRewardPoints);
 
-// receipt route: allow optional authentication so logged-in users' details can be used in receipts
+// Guest orders require the one-time access token returned by the create-order request.
 router.get("/:id/receipt", optionalAuthenticate, getReceipt);
-// temporary v2 route (helps bypass stale CDN caches while you purge) with optional auth
 router.get("/v2/:id/receipt", optionalAuthenticate, getReceipt);
 
-// allow anyone to fetch an order by id (useful for guests after checkout)
+// Authenticated customers and shops are authorized in the controller; guests must provide their order token.
 router.route("/:id").get(optionalAuthenticate, findOrderById);
 router.route("/:id/pay").put(authenticate, markOrderAsPaid);
 router

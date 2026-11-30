@@ -60,7 +60,19 @@ const PlaceOrder = () => {
         shop: cart.cartItems.length > 0 ? (typeof cart.cartItems[0].shop === 'object' ? cart.cartItems[0].shop._id : cart.cartItems[0].shop) : undefined,
       }).unwrap();
 
+      let guestTokenStored = true;
+      if (res.guestAccessToken) {
+        try {
+          sessionStorage.setItem(`shoplink_guest_order_${res._id}`, res.guestAccessToken);
+        } catch (storageError) {
+          guestTokenStored = false;
+          console.error("Could not save guest order access for this browser:", storageError);
+        }
+      }
       dispatch(clearCartItems());
+      if (!guestTokenStored) {
+        toast.error("Your order was created, but this browser could not save its secure guest access. Sign in before leaving this page.");
+      }
       navigate(`/order/${res._id}`);
     } catch (error) {
       toast.error(error?.data?.message || error?.error || "Error placing order");

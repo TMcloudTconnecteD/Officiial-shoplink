@@ -4,6 +4,8 @@ import mongoose from "mongoose";
 const orderSchema = mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, required: false, ref: "User" },
+    guestAccessTokenHash: { type: String, select: false, default: undefined },
+    guestAccessTokenExpiresAt: { type: Date, select: false, default: undefined },
     shop: { type: mongoose.Schema.Types.ObjectId, required: true, ref: "Shop" },
     orderItems: [
       {

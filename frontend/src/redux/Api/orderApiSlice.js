@@ -13,9 +13,13 @@ export const orderApiSlice = apiSlice.injectEndpoints({
     }),
 
     getOrderDetails: builder.query({
-      query: (id) => ({
-        url: `${ORDERS_URL}/${id}`,
-      }),
+      query: (id) => {
+        const guestToken = sessionStorage.getItem(`shoplink_guest_order_${id}`);
+        return {
+          url: `${ORDERS_URL}/${id}`,
+          ...(guestToken ? { headers: { "x-guest-order-token": guestToken } } : {}),
+        };
+      },
       providesTags: (_result, _error, id) => [{ type: "Order", id }],
     }),
 

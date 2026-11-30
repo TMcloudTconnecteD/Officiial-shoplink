@@ -1,12 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  FaArrowRight,
-  FaChevronLeft,
-  FaChevronRight,
-  FaPause,
-  FaPlay,
-  FaStar,
-} from "react-icons/fa";
+import { FaArrowRight, FaStar } from "react-icons/fa";
 import { Link } from "react-router-dom";
 import {
   useGetFeaturedPromoProductsQuery,
@@ -51,9 +44,7 @@ const DiscoverySkeleton = () => (
 );
 
 const DiscoveryCarousel = ({ products }) => {
-  const touchStartX = useRef(null);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [isTouching, setIsTouching] = useState(false);
@@ -61,32 +52,16 @@ const DiscoveryCarousel = ({ products }) => {
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
-  const [announcement, setAnnouncement] = useState("");
 
   const activeSlideIndex = activeIndex < products.length ? activeIndex : 0;
   const activeProduct = products[activeSlideIndex];
   const nextProduct = products[(activeSlideIndex + 1) % products.length];
   const productRoute = `/product/${activeProduct._id}`;
   const productPrice = formatPrice(activeProduct.price);
-  const isTemporarilyPaused = isPaused || isHovered || isFocused || isTouching || !isDocumentVisible;
-
-  const announceProduct = useCallback((index) => {
-    const product = products[index];
-    if (product) setAnnouncement(`${index + 1} of ${products.length}: ${product.name}`);
-  }, [products]);
-
-  const goToSlide = useCallback((index, announce = true) => {
-    const nextIndex = (index + products.length) % products.length;
-    setActiveIndex(nextIndex);
-    if (announce) announceProduct(nextIndex);
-  }, [announceProduct, products.length]);
-
-  const goToNext = useCallback(() => goToSlide(activeSlideIndex + 1), [activeSlideIndex, goToSlide]);
-  const goToPrevious = useCallback(() => goToSlide(activeSlideIndex - 1), [activeSlideIndex, goToSlide]);
-  const advanceAutomatically = useCallback(
-    () => goToSlide(activeSlideIndex + 1, false),
-    [activeSlideIndex, goToSlide]
-  );
+  const isTemporarilyPaused = isHovered || isFocused || isTouching || !isDocumentVisible;
+  const advanceAutomatically = useCallback(() => {
+    setActiveIndex((index) => (index + 1) % products.length);
+  }, [products.length]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -118,37 +93,9 @@ const DiscoveryCarousel = ({ products }) => {
     return () => window.clearInterval(timer);
   }, [advanceAutomatically, isTemporarilyPaused, prefersReducedMotion, products.length]);
 
-  const handleKeyDown = (event) => {
-    if (event.key === "ArrowRight") {
-      event.preventDefault();
-      goToNext();
-    } else if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      goToPrevious();
-    }
-  };
-
   const handleFocus = () => setIsFocused(true);
   const handleBlur = (event) => {
     if (!event.currentTarget.contains(event.relatedTarget)) setIsFocused(false);
-  };
-
-  const handleTouchStart = (event) => {
-    touchStartX.current = event.touches[0]?.clientX ?? null;
-    setIsTouching(true);
-  };
-
-  const handleTouchEnd = (event) => {
-    const endX = event.changedTouches[0]?.clientX;
-    if (touchStartX.current !== null && typeof endX === "number") {
-      const distance = endX - touchStartX.current;
-      if (Math.abs(distance) > 40) {
-        if (distance < 0) goToNext();
-        else goToPrevious();
-      }
-    }
-    touchStartX.current = null;
-    setIsTouching(false);
   };
 
   const shopName = typeof activeProduct.shop === "object" ? activeProduct.shop?.name : "";
@@ -161,13 +108,12 @@ const DiscoveryCarousel = ({ products }) => {
       aria-roledescription="carousel"
       aria-label="Discover new products"
       tabIndex={0}
-      onKeyDown={handleKeyDown}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       onFocus={handleFocus}
       onBlur={handleBlur}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
+      onTouchStart={() => setIsTouching(true)}
+      onTouchEnd={() => setIsTouching(false)}
       onTouchCancel={() => setIsTouching(false)}
     >
       <div className="marketing-fresh-discovery__surface" aria-hidden="true">
@@ -213,41 +159,6 @@ const DiscoveryCarousel = ({ products }) => {
         </div>
       </article>
 
-      {products.length > 1 && (
-        <div className="marketing-fresh-controls" role="group" aria-label="Carousel controls">
-          <button type="button" onClick={goToPrevious} aria-label="Previous product">
-            <FaChevronLeft aria-hidden="true" />
-          </button>
-          <div className="marketing-fresh-controls__dots" role="group" aria-label="Choose a product">
-            {products.map((product, index) => (
-              <button
-                type="button"
-                key={product._id}
-                className={index === activeSlideIndex ? "is-active" : ""}
-                aria-label={`Show product ${index + 1}: ${product.name}`}
-                aria-current={index === activeSlideIndex ? "true" : undefined}
-                onClick={() => goToSlide(index)}
-              />
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setIsPaused((paused) => !paused);
-              setAnnouncement(isPaused ? "Carousel playback resumed" : "Carousel paused");
-            }}
-            aria-label={isPaused ? "Play carousel" : "Pause carousel"}
-          >
-            {isPaused ? <FaPlay aria-hidden="true" /> : <FaPause aria-hidden="true" />}
-          </button>
-          <button type="button" onClick={goToNext} aria-label="Next product">
-            <FaChevronRight aria-hidden="true" />
-          </button>
-        </div>
-      )}
-      <span className="marketing-fresh-live" aria-live={announcement ? "polite" : "off"} aria-atomic="true">
-        {announcement}
-      </span>
     </div>
   );
 };

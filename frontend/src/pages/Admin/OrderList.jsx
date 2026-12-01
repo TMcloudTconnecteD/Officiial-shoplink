@@ -36,6 +36,7 @@ const getStatusLabel = (status) => (
 );
 
 const OrderList = ({ showMenu = true }) => {
+  const [visibleLimit, setVisibleLimit] = useState(10);
   const { data: orders = [], isLoading, error } = useGetOrdersQuery(undefined, {
     pollingInterval: 30000,
     refetchOnFocus: true,
@@ -78,9 +79,12 @@ const OrderList = ({ showMenu = true }) => {
 
   const visibleOrders = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return orders;
-    return orders.filter((order) => getOrderSearchText(order).includes(query));
+    const matching = query
+      ? orders.filter((order) => getOrderSearchText(order).includes(query))
+      : orders;
+    return [...matching].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
   }, [orders, search]);
+  const paginatedOrders = visibleOrders.slice(0, visibleLimit);
 
   const paidCount = orders.filter((order) => order.isPaid).length;
   const pendingCount = orders.length - paidCount;
@@ -174,7 +178,7 @@ const OrderList = ({ showMenu = true }) => {
           </div>
         ) : (
           <div className="admin-orders__list">
-            {visibleOrders.map((order) => {
+            {paginatedOrders.map((order) => {
               const status = getOrderFulfillmentStatus(order);
               const orderFulfillments = (order.shopFulfillments?.length
                 ? order.shopFulfillments
@@ -326,6 +330,15 @@ const OrderList = ({ showMenu = true }) => {
                 </article>
               );
             })}
+            {visibleOrders.length > visibleLimit && (
+              <button
+                type="button"
+                className="mx-auto min-h-11 rounded-xl border border-emerald-700 px-5 font-bold text-emerald-800 transition-colors hover:bg-emerald-50"
+                onClick={() => setVisibleLimit((limit) => limit + 10)}
+              >
+                View more orders
+              </button>
+            )}
           </div>
         )}
     </div>

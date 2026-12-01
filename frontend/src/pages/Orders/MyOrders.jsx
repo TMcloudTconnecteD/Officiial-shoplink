@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { FaBoxOpen } from "react-icons/fa";
 import Loader from "../../components/Loader";
@@ -22,6 +23,12 @@ const MyOrders = () => {
     pollingInterval: 30000,
     refetchOnFocus: true,
   });
+  const [visibleLimit, setVisibleLimit] = useState(10);
+  const sortedOrders = useMemo(
+    () => [...orders].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)),
+    [orders]
+  );
+  const visibleOrders = sortedOrders.slice(0, visibleLimit);
 
   if (isLoading) return <div className="my-orders my-orders__loading"><Loader /></div>;
   if (error) {
@@ -52,7 +59,7 @@ const MyOrders = () => {
         </section>
       ) : (
         <div className="my-orders__list">
-          {orders.map((order) => {
+          {visibleOrders.map((order) => {
             const receipt = order.paymentConfirmation?.receiptNumber
               || order.paymentResult?.id
               || "Not issued yet";
@@ -100,6 +107,15 @@ const MyOrders = () => {
                         </li>
                       );
                     })}
+                    {sortedOrders.length > visibleLimit && (
+                      <button
+                        type="button"
+                        className="mx-auto min-h-11 rounded-xl border border-emerald-700 px-5 font-bold text-emerald-800"
+                        onClick={() => setVisibleLimit((limit) => limit + 10)}
+                      >
+                        View more orders
+                      </button>
+                    )}
                   </ul>
                 )}
 

@@ -2,17 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FaArrowRight, FaStar } from "react-icons/fa";
 import { Link } from "react-router-dom";
 import {
-  useGetFeaturedPromoProductsQuery,
   useGetFreshDropsQuery,
   useGetPromoSettingsQuery,
   useLogPromoEventMutation,
 } from "../../redux/Api/marketingApiSlice";
-import { useGetProductsQuery } from "../../redux/Api/productApiSlice";
+import { useAllProductsQuery } from "../../redux/Api/productApiSlice";
 import PromoProductCard from "./PromoProductCard";
 import { promoEnabled, reportPromoEvent } from "./marketingUtils";
 
 const ROTATION_INTERVAL = 5000;
-const MAX_DISCOVER_PRODUCTS = 8;
 const DISCOVER_THEMES = ["green", "teal", "cream"];
 
 const formatPrice = (price) => {
@@ -44,6 +42,20 @@ const DiscoverySkeleton = () => (
 );
 
 const DiscoveryCarousel = ({ products }) => {
+  const slides = useMemo(() => {
+    const productSlides = products.flatMap((product) => {
+      const images = [...new Set([
+        product.image,
+        ...(Array.isArray(product.images) ? product.images : []),
+      ].filter((image) => typeof image === "string" && image.trim()))];
+      return images.map((image) => ({ ...product, image }));
+    });
+    for (let index = productSlides.length - 1; index > 0; index -= 1) {
+      const randomIndex = Math.floor(Math.random() * (index + 1));
+      [productSlides[index], productSlides[randomIndex]] = [productSlides[randomIndex], productSlides[index]];
+    }
+    return productSlides;
+  }, [products]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -53,15 +65,15 @@ const DiscoveryCarousel = ({ products }) => {
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
 
-  const activeSlideIndex = activeIndex < products.length ? activeIndex : 0;
-  const activeProduct = products[activeSlideIndex];
-  const nextProduct = products[(activeSlideIndex + 1) % products.length];
+  const activeSlideIndex = activeIndex < slides.length ? activeIndex : 0;
+  const activeProduct = slides[activeSlideIndex];
+  const nextProduct = slides[(activeSlideIndex + 1) % slides.length];
   const productRoute = `/product/${activeProduct._id}`;
   const productPrice = formatPrice(activeProduct.price);
   const isTemporarilyPaused = isHovered || isFocused || isTouching || !isDocumentVisible;
   const advanceAutomatically = useCallback(() => {
-    setActiveIndex((index) => (index + 1) % products.length);
-  }, [products.length]);
+    setActiveIndex((index) => (index + 1) % slides.length);
+  }, [slides.length]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -77,9 +89,9 @@ const DiscoveryCarousel = ({ products }) => {
   }, []);
 
   useEffect(() => {
-    if (activeIndex < products.length) return;
+    if (activeIndex < slides.length) return;
     setActiveIndex(0);
-  }, [activeIndex, products.length]);
+  }, [activeIndex, slides.length]);
 
   useEffect(() => {
     if (!nextProduct?.image) return;
@@ -88,10 +100,10 @@ const DiscoveryCarousel = ({ products }) => {
   }, [nextProduct]);
 
   useEffect(() => {
-    if (prefersReducedMotion || isTemporarilyPaused || products.length < 2) return undefined;
+    if (prefersReducedMotion || isTemporarilyPaused || slides.length < 2) return undefined;
     const timer = window.setInterval(advanceAutomatically, ROTATION_INTERVAL);
     return () => window.clearInterval(timer);
-  }, [advanceAutomatically, isTemporarilyPaused, prefersReducedMotion, products.length]);
+  }, [advanceAutomatically, isTemporarilyPaused, prefersReducedMotion, slides.length]);
 
   const handleFocus = () => setIsFocused(true);
   const handleBlur = (event) => {
@@ -125,7 +137,7 @@ const DiscoveryCarousel = ({ products }) => {
       <article
         className="marketing-fresh-slide"
         key={activeProduct._id}
-        aria-label={`${activeSlideIndex + 1} of ${products.length}`}
+        aria-label={`${activeSlideIndex + 1} of ${slides.length}`}
       >
         <Link
           className="marketing-fresh-slide__image-link"
@@ -180,10 +192,10 @@ const FreshDropsCarousel = () => {
     isError: isFreshDropsError,
   } = useGetFreshDropsQuery(undefined, { skip: !isEnabled });
   const {
-    data: featuredProducts = [],
-    isLoading: isFeaturedProductsLoading,
-    isError: isFeaturedProductsError,
-  } = useGetFeaturedPromoProductsQuery(undefined, { skip: !isEnabled });
+    data: allProductsData = [],
+    isLoading: isAllProductsLoading,
+    isError: isAllProductsError,
+  } = useAllProductsQuery(undefined, { skip: !isEnabled });
   const [logEvent] = useLogPromoEventMutation();
 
   useEffect(() => {
@@ -203,50 +215,19 @@ const FreshDropsCarousel = () => {
     return () => window.clearInterval(timer);
   }, [isEnabled, logEvent, products.length]);
 
-  // Keep the new-arrivals rail independent, but avoid repeating its lead product.
   const discoverProducts = useMemo(() => {
-    const leftCardProductId = products[0]?._id;
-    return featuredProducts
+    const allProducts = Array.isArray(allProductsData)
+      ? allProductsData
+      : Array.isArray(allProductsData?.products) ? allProductsData.products : [];
+    return allProducts
       .filter((product) => (
         product?._id
         && product.name
-        && product.image
-        && product._id !== leftCardProductId
+        && Number(product.inStock) > 0
+        && (product.image || product.images?.length)
       ))
-      .slice(0, MAX_DISCOVER_PRODUCTS);
-  }, [featuredProducts, products]);
-  const shouldLoadCatalogFallback = (
-    isEnabled
-    && !isFeaturedProductsLoading
-    && !isFeaturedProductsError
-    && discoverProducts.length === 0
-  );
-  const {
-    data: catalogData,
-    isLoading: isCatalogLoading,
-    isError: isCatalogError,
-  } = useGetProductsQuery(
-    { keyword: "" },
-    { skip: !shouldLoadCatalogFallback }
-  );
-  const catalogDiscoverProducts = useMemo(() => {
-    const leftCardProductId = products[0]?._id;
-    const catalogProducts = Array.isArray(catalogData?.products) ? catalogData.products : [];
-    return catalogProducts
-      .filter((product) => (
-        product?._id
-        && product.name
-        && product.image
-        && product.inStock > 0
-        && product._id !== leftCardProductId
-      ))
-      .slice(0, MAX_DISCOVER_PRODUCTS);
-  }, [catalogData, products]);
-  const carouselProducts = discoverProducts.length ? discoverProducts : catalogDiscoverProducts;
-  const isDiscoveryLoading = (
-    (isFeaturedProductsLoading && !featuredProducts.length)
-    || (shouldLoadCatalogFallback && isCatalogLoading)
-  );
+  }, [allProductsData]);
+  const isDiscoveryLoading = isAllProductsLoading && discoverProducts.length === 0;
 
   if (!isEnabled) return null;
 
@@ -300,8 +281,8 @@ const FreshDropsCarousel = () => {
         )}
         {isDiscoveryLoading ? (
           <DiscoverySkeleton />
-        ) : !isFeaturedProductsError && !isCatalogError && carouselProducts.length > 0 ? (
-          <DiscoveryCarousel products={carouselProducts} />
+        ) : !isAllProductsError && discoverProducts.length > 0 ? (
+          <DiscoveryCarousel products={discoverProducts} />
         ) : (
           <StaticDiscoveryPanel />
         )}

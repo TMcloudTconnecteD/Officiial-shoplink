@@ -17,7 +17,10 @@ import {
 } from "../../utils/categoryIcons";
 
 const CategoryList = () => {
-  const { data: categories = [], isLoading, isError } = useFetchCategoriesQuery();
+  const { data: categoriesData = [], isLoading, isError } = useFetchCategoriesQuery();
+  const categories = Array.isArray(categoriesData)
+    ? categoriesData
+    : Array.isArray(categoriesData?.categories) ? categoriesData.categories : [];
   const [name, setName] = useState("");
   const [icon, setIcon] = useState("FaBox");
   const [selectedCategory, setSelectedCategory] = useState(null);
@@ -98,7 +101,7 @@ const CategoryList = () => {
   };
 
   return (
-    <div className="ml-[10rem] flex flex-col md:flex-row">
+    <div className="flex flex-col md:ml-[10rem] md:flex-row">
       <AdminMenu />
       <main className="min-w-0 p-4 md:w-3/4">
         <header className="mb-5">

@@ -441,7 +441,7 @@ const ShopUpdated = () => {
                     <section key={catId} className={`shop-category-section ${index % 2 ? "is-soft" : ""}`}>
                       <div className="shop-category-section__heading">
                         <div>
-                          <span>{String(index + 1).padStart(2, "0")} / CATEGORY EDIT</span>
+                          <span>{String(index + 1).padStart(2, "0")} / GEMS</span>
                           <h3>{block.meta?.name || "Other"}</h3>
                         </div>
                         <span>{block.items.length} {block.items.length === 1 ? "find" : "finds"}</span>

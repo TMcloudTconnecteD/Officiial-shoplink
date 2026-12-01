@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { FaTimes } from 'react-icons/fa';
 
 const Modal = ({ isOpen, onClose, children }) => {
   const [showModal, setShowModal] = useState(false);
@@ -31,8 +32,9 @@ const Modal = ({ isOpen, onClose, children }) => {
         <button
           className="absolute top-2 right-2 text-gray-600 hover:text-red-500 text-xl font-bold"
           onClick={onClose}
+          aria-label="Close"
         >
-          ×
+          <FaTimes aria-hidden="true" />
         </button>
 
         {children}

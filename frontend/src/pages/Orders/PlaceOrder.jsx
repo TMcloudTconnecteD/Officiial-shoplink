@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useDispatch, useSelector } from "react-redux";
 import Message from "../../components/Message";
@@ -12,16 +12,32 @@ import { useGetPromoSettingsQuery, useGetRewardsQuery } from "../../redux/Api/ma
 
 const PlaceOrder = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch();
 
   const cart = useSelector((state) => state.cart);
+  const quickBuyItem = location.state?.quickBuyItem || null;
+  const checkoutItems = quickBuyItem
+    ? [{
+        ...quickBuyItem,
+        product: quickBuyItem.product || quickBuyItem._id,
+        qty: 1,
+      }]
+    : cart.cartItems;
+  const checkoutItemsPrice = Number(checkoutItems.reduce(
+    (total, item) => total + Number(item.price || 0) * Number(item.qty || 0),
+    0
+  ).toFixed(2));
+  const checkoutShippingPrice = checkoutItemsPrice > 5000 ? 0 : 100;
+  const checkoutTaxPrice = Number((checkoutItemsPrice * 0.08).toFixed(2));
+  const checkoutTotalPrice = Number((checkoutItemsPrice + checkoutShippingPrice + checkoutTaxPrice).toFixed(2));
   const { userInfo } = useSelector((state) => state.auth);
   const { data: promoSettings } = useGetPromoSettingsQuery();
   const { data: rewards, isLoading: loadingRewards, error: rewardsError } = useGetRewardsQuery(undefined, { skip: !userInfo });
   const [rewardPointsToUse, setRewardPointsToUse] = useState(0);
   const [createOrder, { isLoading, error }] = useCreateOrderMutation();
   const availablePoints = Number(rewards?.user?.availablePoints || 0);
-  const maxRedeemablePoints = Math.min(availablePoints, Math.floor(Number(cart.totalPrice || 0) * 10));
+  const maxRedeemablePoints = Math.min(availablePoints, Math.floor(checkoutTotalPrice * 10));
   const appliedPoints = Math.min(
     Math.max(0, Math.floor(Number(rewardPointsToUse) || 0)),
     maxRedeemablePoints
@@ -29,9 +45,9 @@ const PlaceOrder = () => {
   const rewardsDiscount = Number((appliedPoints / 10).toFixed(2));
   const legacyRewardCredit = rewards?.rewardCredits?.find((credit) => credit.status === "available");
   const legacyRewardDiscount = appliedPoints === 0 && legacyRewardCredit
-    ? Math.min(Number(cart.totalPrice || 0), Number(legacyRewardCredit.discountAmount || 0))
+    ? Math.min(checkoutTotalPrice, Number(legacyRewardCredit.discountAmount || 0))
     : 0;
-  const finalTotal = Math.max(0, Number((Number(cart.totalPrice || 0) - rewardsDiscount - legacyRewardDiscount).toFixed(2)));
+  const finalTotal = Math.max(0, Number((checkoutTotalPrice - rewardsDiscount - legacyRewardDiscount).toFixed(2)));
   const rewardsEnabled = promoSettings?.rewardProgramEnabled !== false
     && rewards?.rewardProgramEnabled !== false;
 
@@ -44,20 +60,20 @@ const PlaceOrder = () => {
   const placeOrderHandler = async () => {
     try {
       // Log the shop for each product in the cart
-      cart.cartItems.forEach((item) => {
+      checkoutItems.forEach((item) => {
         console.log(`Product: ${item.name}, Shop: ${typeof item.shop === 'object' ? item.shop.name : item.shop}`);
       });
 
       const res = await createOrder({
-        orderItems: cart.cartItems,
+        orderItems: checkoutItems,
         shippingAddress: cart.shippingAddress,
         paymentMethod: cart.paymentMethod,
-        itemsPrice: cart.itemsPrice,
-        shippingPrice: cart.shippingPrice,
-        taxPrice: cart.taxPrice,
-        totalPrice: cart.totalPrice,
+        itemsPrice: checkoutItemsPrice,
+        shippingPrice: checkoutShippingPrice,
+        taxPrice: checkoutTaxPrice,
+        totalPrice: checkoutTotalPrice,
         rewardPointsToUse: appliedPoints,
-        shop: cart.cartItems.length > 0 ? (typeof cart.cartItems[0].shop === 'object' ? cart.cartItems[0].shop._id : cart.cartItems[0].shop) : undefined,
+        shop: checkoutItems.length > 0 ? (typeof checkoutItems[0].shop === 'object' ? checkoutItems[0].shop._id : checkoutItems[0].shop) : undefined,
       }).unwrap();
 
       let guestTokenStored = true;
@@ -69,7 +85,7 @@ const PlaceOrder = () => {
           console.error("Could not save guest order access for this browser:", storageError);
         }
       }
-      dispatch(clearCartItems());
+      if (!quickBuyItem) dispatch(clearCartItems());
       if (!guestTokenStored) {
         toast.error("Your order was created, but this browser could not save its secure guest access. Sign in before leaving this page.");
       }
@@ -84,7 +100,7 @@ const PlaceOrder = () => {
       <ProgressSteps step1 step2 step3 />
 
       <div className="container mx-auto mt-8 px-4 sm:px-6 md:px-10 lg:px-20 xl:px-32 max-w-screen-lg" style={{ marginLeft: 'auto', marginRight: 'auto' }}>
-        {cart.cartItems.length === 0 ? (
+        {checkoutItems.length === 0 ? (
           <Message>Your cart is empty</Message>
         ) : (
           <div className="overflow-x-auto">
@@ -100,7 +116,7 @@ const PlaceOrder = () => {
               </thead>
 
               <tbody>
-                {cart.cartItems.map((item, index) => (
+                {checkoutItems.map((item, index) => (
                   <tr key={index}>
                     <td className="p-2">
                       <img
@@ -130,16 +146,16 @@ const PlaceOrder = () => {
           <div className="flex flex-col sm:flex-row justify-between flex-wrap p-8 bg-purple-400 rounded-lg gap-6">
             <ul className="text-lg flex-1 min-w-[200px]">
               <li>
-                <span className="font-semibold mb-4 block">Items:</span> KES {cart.itemsPrice}
+                <span className="font-semibold mb-4 block">Items:</span> KES {checkoutItemsPrice.toFixed(2)}
               </li>
               <li>
-                <span className="font-semibold mb-4 block">Shipping:</span> KES {cart.shippingPrice}
+                <span className="font-semibold mb-4 block">Shipping:</span> KES {checkoutShippingPrice.toFixed(2)}
               </li>
               <li>
-                <span className="font-semibold mb-4 block">Tax:</span> KES {cart.taxPrice}
+                <span className="font-semibold mb-4 block">Tax:</span> KES {checkoutTaxPrice.toFixed(2)}
               </li>
               <li>
-                <span className="font-semibold mb-4 block">Subtotal:</span> KES {Number(cart.totalPrice || 0).toFixed(2)}
+                <span className="font-semibold mb-4 block">Subtotal:</span> KES {checkoutTotalPrice.toFixed(2)}
               </li>
               {appliedPoints > 0 && (
                 <li className="text-emerald-950">
@@ -239,7 +255,7 @@ const PlaceOrder = () => {
           <button
             type="button"
             className="bg-cyan-500 hover:bg-cyan-600 transition-all duration-300 transform hover:scale-105 text-white py-2 px-4 rounded-full text-lg w-full mt-4 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-            disabled={cart.cartItems.length === 0 || isLoading}
+            disabled={checkoutItems.length === 0 || isLoading}
             onClick={placeOrderHandler}
           >
             <FaMoneyCheckAlt className={isLoading ? "animate-spin text-xl" : "text-xl"} />

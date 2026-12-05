@@ -3,7 +3,13 @@ import { notifyAdmins, notifyUser } from './notificationBadgeService.js';
 import awardPaidOrderPoints from './rewardService.js';
 import { generateOrderReceiptNumber } from '../utils/orderReceipt.js';
 
-export const settleVerifiedPayment = async ({ order, method, providerReference, providerReceipt = '' }) => {
+export const settleVerifiedPayment = async ({
+  order,
+  method,
+  providerReference,
+  providerReceipt = '',
+  providerReceiptHash = null,
+}) => {
   if (order.isPaid) {
     await awardPaidOrderPoints(order);
     return order;
@@ -43,6 +49,7 @@ export const settleVerifiedPayment = async ({ order, method, providerReference, 
     },
   };
   if (providerReference) paymentSet.paymentConfirmation.gatewayReference = providerReference;
+  if (providerReceiptHash) paymentSet.paymentConfirmation.gatewayReceiptHash = providerReceiptHash;
   const paymentPush = { statusHistory: paymentConfirmedEntry };
   if (order.shopFulfillments?.length > 0) {
     paymentSet['shopFulfillments.$[].fulfillmentStatus'] = 'payment_confirmed';

@@ -34,7 +34,7 @@ const PostOrderDelight = ({ order }) => {
           <h2>Thank you for shopping ShopLink.</h2>
           <span>Your receipt is ready and your order status is live.</span>
         </div>
-        <Link to={`/order/${order._id}`} onClick={() => reportPromoEvent(logEvent, "postOrderDelight", "click", { shop: orderedShopId })}>Track order</Link>
+        <a href="#order-timeline" onClick={() => reportPromoEvent(logEvent, "postOrderDelight", "click", { shop: orderedShopId })}>Track order</a>
       </div>
       {recommendations.length > 0 && (
         <div className="marketing-delight__recommendations">

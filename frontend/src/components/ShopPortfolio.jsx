@@ -24,6 +24,9 @@ const ShopPortfolio = ({ shop, products = [] }) => {
   const addToCartHandler = (product) => {
     dispatch(addToCart({ ...product, qty: 1 }));
   };
+  const quickBuyHandler = (product) => {
+    navigate("/shipping", { state: { quickBuyItem: product } });
+  };
   const shopPhoto = shop.image || "https://res.cloudinary.com/tmcloud/image/upload/w_900,q_auto,f_auto/v1/shop-placeholder";
   const shopCover = shop.coverImage || shopPhoto;
 
@@ -98,6 +101,9 @@ const ShopPortfolio = ({ shop, products = [] }) => {
                     </div>
                     <div className="shop-portfolio-card-actions">
                       <HeartIcon product={product} />
+                      <button type="button" className="shop-portfolio-quick-buy" onClick={() => quickBuyHandler(product)}>
+                        Buy quick
+                      </button>
                       <button type="button" onClick={() => addToCartHandler(product)}>Add to cart</button>
                     </div>
                   </div>

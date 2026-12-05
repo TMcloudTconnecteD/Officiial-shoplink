@@ -4,7 +4,11 @@ import mongoose from 'mongoose';
 import Order from '../models/orderModel.js';
 import { authenticate } from '../middlewares/authMiddlewares.js';
 import { paymentCallbackRateLimiter, paymentRateLimiter } from '../middlewares/rateLimiters.js';
-import { getPaynectaPayment, initiatePaynectaStkPush } from '../services/paynectaService.js';
+import {
+  findPaynectaPaymentsByReceipt,
+  getPaynectaPayment,
+  initiatePaynectaStkPush,
+} from '../services/paynectaService.js';
 import { settleVerifiedPayment } from '../services/paymentSettlementService.js';
 
 const router = express.Router();
@@ -196,6 +200,72 @@ router.get('/status/:orderId', authenticate, async (req, res) => {
   } catch (error) {
     console.error('Paynecta status lookup failed:', error.message);
     res.status(error.statusCode || 500).json({ success: false, message: error.message || 'Could not check Paynecta payment.' });
+  }
+});
+
+router.post('/confirm-receipt', authenticate, paymentRateLimiter, async (req, res) => {
+  try {
+    const orderId = req.body?.orderId;
+    const receipt = String(req.body?.receipt || '').trim().toUpperCase();
+    if (!mongoose.Types.ObjectId.isValid(orderId)) {
+      return res.status(400).json({ success: false, message: 'A valid order ID is required.' });
+    }
+    if (!/^[A-Z0-9]{6,20}$/.test(receipt)) {
+      return res.status(400).json({ success: false, message: 'Enter the M-Pesa receipt code from your confirmation message.' });
+    }
+
+    const order = await Order.findById(orderId);
+    if (!order) return res.status(404).json({ success: false, message: 'Order not found.' });
+    if (order.user?.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'Only the customer who placed this order can confirm its receipt.' });
+    }
+    if (order.isPaid) {
+      return res.status(409).json({ success: false, message: 'This order is already paid.' });
+    }
+    if (order.paymentConfirmation?.method === 'Cash') {
+      return res.status(409).json({ success: false, message: 'Cash confirmation has already started for this order.' });
+    }
+    if (order.paymentConfirmation?.gatewayStatus === 'PENDING'
+      && order.paymentConfirmation?.method !== 'Paynecta') {
+      return res.status(409).json({ success: false, message: 'Another payment is still pending. Check its status before confirming a receipt.' });
+    }
+
+    const payments = await findPaynectaPaymentsByReceipt(receipt);
+    const listedPayment = (Array.isArray(payments) ? payments : []).find(
+      (entry) => String(entry.receipt || '').trim().toUpperCase() === receipt
+    );
+    if (!listedPayment?.reference) {
+      return res.status(404).json({ success: false, message: 'Paynecta could not find that M-Pesa receipt. Check the code or try again shortly.' });
+    }
+    const payment = await getPaynectaPayment(listedPayment.reference);
+    if (payment.event !== 'payment.settled'
+      || payment.status !== 'succeeded'
+      || payment.currency !== 'KES'
+      || Number(payment.amount) !== Math.round(Number(order.totalPrice) * 100)
+      || payment.merchant_reference !== order._id.toString()
+      || typeof payment.reference !== 'string'
+      || !payment.reference) {
+      return res.status(409).json({ success: false, message: 'That receipt does not match a successful payment for this order.' });
+    }
+
+    const receiptHash = crypto.createHash('sha256').update(receipt).digest('hex');
+    const settledOrder = await settleVerifiedPayment({
+      order,
+      method: 'Paynecta',
+      providerReference: payment.reference,
+      providerReceiptHash: receiptHash,
+    });
+    if (settledOrder?.finalPaymentMethod !== 'Paynecta'
+      || settledOrder?.paymentConfirmation?.gatewayReceiptHash !== receiptHash) {
+      return res.status(409).json({ success: false, message: 'Order payment changed while this receipt was being verified.' });
+    }
+    return res.json({ success: true, data: settledOrder });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ success: false, message: 'This M-Pesa receipt has already been used.' });
+    }
+    console.error('Paynecta receipt verification failed:', error.message);
+    return res.status(error.statusCode || 500).json({ success: false, message: error.message || 'Could not verify the M-Pesa receipt.' });
   }
 });
 

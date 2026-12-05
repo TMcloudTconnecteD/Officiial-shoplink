@@ -17,10 +17,19 @@ export const paynectaApiSlice = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ['Order'],
     }),
+    confirmPaynectaReceipt: builder.mutation({
+      query: ({ orderId, receipt }) => ({
+        url: '/api/payments/paynecta/confirm-receipt',
+        method: 'POST',
+        body: { orderId, receipt },
+      }),
+      invalidatesTags: ['Order', 'Notification'],
+    }),
   }),
 });
 
 export const {
   useInitiatePaynectaPaymentMutation,
   useCheckPaynectaPaymentStatusMutation,
+  useConfirmPaynectaReceiptMutation,
 } = paynectaApiSlice;

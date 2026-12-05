@@ -38,6 +38,12 @@ const Order = () => {
   const [{ isPending }, paypalDispatch] = usePayPalScriptReducer();
   const { data: paypal, isLoading: loadingPayPal, error: errorPayPal } = useGetPaypalClientIdQuery();
 
+  useEffect(() => {
+    if (!order || order.isPaid || order.paymentConfirmation?.gatewayStatus !== "PENDING") return undefined;
+    const timer = window.setInterval(() => refetch(), 5000);
+    return () => window.clearInterval(timer);
+  }, [order?.isPaid, order?.paymentConfirmation?.gatewayStatus, refetch]);
+
   const [usdAmount, setUsdAmount] = useState("0.00");
 
   useEffect(() => {
@@ -261,7 +267,7 @@ const Order = () => {
                 : "Payment pending"}
         </span>
       </header>
-      <OrderTimeline order={order} />
+      <OrderTimeline id="order-timeline" order={order} />
       {order.shopFulfillments?.length > 0 && (
         <section className="order-detail-page__card" aria-label="Delivery by shop">
           <h2>Delivery by shop</h2>

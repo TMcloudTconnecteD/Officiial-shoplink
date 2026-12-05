@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   saveShippingAddress,
   savePaymentMethod,
@@ -23,12 +23,16 @@ const Shipping = () => {
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
+  const quickBuyItem = location.state?.quickBuyItem;
 
   const submitHandler = (e) => {
     e.preventDefault();
     dispatch(saveShippingAddress({ phone, city, postalCode, country, apartment }));
     dispatch(savePaymentMethod(paymentMethod));
-    navigate("/placeorder");
+    navigate("/placeorder", {
+      state: quickBuyItem ? { quickBuyItem } : undefined,
+    });
   };
 
   useEffect(() => {

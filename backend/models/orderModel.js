@@ -48,6 +48,7 @@ const orderSchema = mongoose.Schema(
       gatewayStatus: { type: String, default: null },
       gatewayCheckoutRequestId: { type: String, default: null },
       gatewayReference: { type: String, default: undefined },
+      gatewayReceiptHash: { type: String, default: undefined },
       customerConfirmedAt: { type: Date, default: null },
       customerConfirmedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
       shopConfirmedAt: { type: Date, default: null },
@@ -251,6 +252,7 @@ const orderSchema = mongoose.Schema(
 );
 
 orderSchema.index({ "paymentConfirmation.gatewayReference": 1 }, { unique: true, sparse: true });
+orderSchema.index({ "paymentConfirmation.gatewayReceiptHash": 1 }, { unique: true, sparse: true });
 
 const Order = mongoose.model("Order", orderSchema);
 export default Order;

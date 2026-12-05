@@ -143,6 +143,7 @@
 .shop-portfolio-card-body p { margin-top: 4px; color: #0f766e; font-weight: 900; }
 .shop-portfolio-card-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
 .shop-portfolio-card-actions button { min-height: 36px; padding: 8px 10px; border: 0; border-radius: 9px; background: #0f766e; color: white; font-size: .78rem; font-weight: 800; }
+.shop-portfolio-card-actions .shop-portfolio-quick-buy { border: 1px solid #0f766e; background: white; color: #0f766e; }
 .shop-portfolio-empty { padding: 48px 20px; border: 1px dashed #cad6d3; border-radius: 16px; color: #667085; text-align: center; }
 
 @media (max-width: 900px) {

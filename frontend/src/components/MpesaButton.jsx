@@ -20,9 +20,10 @@ const MpesaButton = ({ totalPrice, orderId, initialPhone = "", onPhoneChange, on
   const [phoneNumber, setPhoneNumber] = useState(initialPhone);
   const [loading, setLoading] = useState(false);
   const [checkoutRequestId, setCheckoutRequestId] = useState(null);
-  const { data: paymentStatus } = useCheckMpesaPaymentStatusQuery(checkoutRequestId, {
+  const [statusCheckUnavailable, setStatusCheckUnavailable] = useState(false);
+  const { data: paymentStatus, error: paymentStatusError } = useCheckMpesaPaymentStatusQuery(checkoutRequestId, {
     skip: !checkoutRequestId,
-    pollingInterval: checkoutRequestId ? 4000 : 0,
+    pollingInterval: checkoutRequestId ? 10000 : 0,
     skipPollingIfUnfocused: true,
   });
   const [initiatePayment] = useInitiateMpesaPaymentMutation();
@@ -33,17 +34,26 @@ const MpesaButton = ({ totalPrice, orderId, initialPhone = "", onPhoneChange, on
     if (paymentStatus) {
       if (paymentStatus.success && String(paymentStatus.data?.ResultCode) === '0') {
         setLoading(false);
+        setStatusCheckUnavailable(false);
         toast.success('Payment completed successfully!');
         onSuccess?.();
         setCheckoutRequestId(null);
       } else if (paymentStatus.data?.ResultCode !== undefined) {
         setLoading(false);
+        setStatusCheckUnavailable(false);
         toast.error(paymentStatus.data?.ResultDesc || 'M-Pesa payment was not completed');
         setCheckoutRequestId(null);
         onFailure?.();
       }
     }
   }, [checkoutRequestId, paymentStatus, onFailure, onSuccess]);
+
+  useEffect(() => {
+    if (checkoutRequestId && paymentStatusError) {
+      setLoading(false);
+      setStatusCheckUnavailable(true);
+    }
+  }, [checkoutRequestId, paymentStatusError]);
 
   const handleChange = (e) => {
     const raw = e.target.value;
@@ -73,6 +83,7 @@ const MpesaButton = ({ totalPrice, orderId, initialPhone = "", onPhoneChange, on
 
     try {
       setLoading(true);
+      setStatusCheckUnavailable(false);
 
       const res = await initiatePayment({
         phoneNumber: formattedPhone,
@@ -124,18 +135,20 @@ const MpesaButton = ({ totalPrice, orderId, initialPhone = "", onPhoneChange, on
 
       <button
         className={`w-full py-3 px-4 rounded-lg font-medium text-white flex items-center justify-center space-x-2 transition-all ${
-          loading || disabled || !phoneNumber
+          loading || Boolean(checkoutRequestId) || disabled || !phoneNumber
             ? 'bg-gray-400 cursor-not-allowed'
             : 'bg-green-600 hover:bg-green-700 shadow-md'
         }`}
         onClick={handleMpesaPayment}
-        disabled={loading || disabled || !phoneNumber}
+        disabled={loading || Boolean(checkoutRequestId) || disabled || !phoneNumber}
       >
         {loading ? (
           <>
             <Loader />
             <span>Processing...</span>
           </>
+        ) : checkoutRequestId ? (
+          <span>Waiting for confirmation…</span>
         ) : (
           <>
             <svg 
@@ -151,7 +164,11 @@ const MpesaButton = ({ totalPrice, orderId, initialPhone = "", onPhoneChange, on
       </button>
       
       <p className="mt-3 text-xs text-gray-500 text-center">
-        You'll receive an M-Pesa prompt on your phone to complete payment
+        {statusCheckUnavailable
+          ? "Status check is delayed. Do not send another prompt; this order is still being checked."
+          : checkoutRequestId
+            ? "Prompt requested. Do not retry while we wait for confirmation."
+            : "You'll receive an M-Pesa prompt on your phone to complete payment"}
       </p>
     </div>
   );

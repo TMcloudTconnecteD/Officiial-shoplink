@@ -7,7 +7,7 @@ const formatTimestamp = (value) => {
   return Number.isNaN(date.getTime()) ? null : date.toLocaleString();
 };
 
-const OrderTimeline = ({ order, compact = false }) => {
+const OrderTimeline = ({ order, compact = false, id }) => {
   const currentStatus = getOrderFulfillmentStatus(order);
   const currentIndex = ORDER_STATUS_STEPS.findIndex(({ status }) => status === currentStatus);
   const timestamps = new Map(
@@ -25,6 +25,7 @@ const OrderTimeline = ({ order, compact = false }) => {
 
   return (
     <section
+      id={id}
       className={`order-timeline${compact ? " order-timeline--compact" : ""}`}
       aria-label="Order status timeline"
     >

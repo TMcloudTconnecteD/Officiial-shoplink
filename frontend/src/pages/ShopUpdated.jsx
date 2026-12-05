@@ -164,6 +164,9 @@ const ShopUpdated = () => {
   };
 
   const handlePriceChange = (e) => setPriceFilter(e.target.value);
+  const quickBuyHandler = (product) => {
+    navigate("/shipping", { state: { quickBuyItem: product } });
+  };
 
   const resetFilters = () => {
     dispatch(setChecked([]));
@@ -187,11 +190,17 @@ const ShopUpdated = () => {
     navigate(value ? `/shop?keyword=${encodeURIComponent(value)}` : "/shop");
   };
 
+  const queryProducts = keyword.length > 0
+    ? (Array.isArray(searchedProductsQuery.data)
+      ? searchedProductsQuery.data
+      : searchedProductsQuery.data?.products || [])
+    : (Array.isArray(filteredProductsQuery.data) ? filteredProductsQuery.data : []);
+  const visibleProducts = products.length > 0 ? products : queryProducts;
   const grouped = {};
   const categoryList = Array.isArray(categories)
     ? categories
     : Array.isArray(categories?.categories) ? categories.categories : [];
-  products?.forEach((p) => {
+  visibleProducts.forEach((p) => {
     const catId = normalizeCategoryId(p.category);
     const storedCategory = categoryList.find((category) => String(category?._id) === catId);
     const productCategoryName = p.category && typeof p.category === "object"
@@ -208,7 +217,7 @@ const ShopUpdated = () => {
     grouped[catId].items.push(p);
   });
 
-  const productCount = products?.length || 0;
+  const productCount = visibleProducts.length;
   const previewProducts = (products || []).slice(0, 3);
   const hasActiveFilters = checked.length > 0 || Boolean(priceFilter) || Boolean(keyword);
   const customer = !userInfo?.isAdmin && !userInfo?.isSuperAdmin;
@@ -458,7 +467,9 @@ const ShopUpdated = () => {
                       </div>
                       {!collapsedCats[catId] && (
                         <div className="shop-category-section__products">
-                          {sortedItems.map((product) => <ProductCard key={product._id} p={product} />)}
+                          {sortedItems.map((product) => (
+                            <ProductCard key={product._id} p={product} onQuickBuy={quickBuyHandler} />
+                          ))}
                         </div>
                       )}
                     </section>

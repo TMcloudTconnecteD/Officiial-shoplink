@@ -282,8 +282,9 @@ See `/frontend/src/components/AdminMetrics.jsx` for dashboard UI.
 
 - The existing M-Pesa option still sends STK Push requests directly to Safaricom Daraja using the `MPESA_*` server environment variables.
 - `POST /api/payments/callback` verifies the callback's checkout ID and successful result with Daraja, checks the paid amount against the order total, then marks the order paid.
-- The authenticated customer status poll, `GET /api/payments/status/:checkoutRequestId`, also settles the order when Daraja confirms `ResultCode: 0`. This covers a delayed/missed callback without trusting a browser-only success message.
+- The authenticated customer status poll, `GET /api/payments/status/:checkoutRequestId`, also settles the order when Daraja confirms `ResultCode: 0`. The browser polls this provider endpoint every 10 seconds while waiting; the order page also refreshes pending order state in the background.
 - Paynecta is a separate checkout choice. It sends Direct STK Push requests to Paynecta, then confirms through a signed webhook or an authenticated one-off transaction query. Only `payment.settled` with `status: succeeded`, matching order reference, amount, and `KES` currency settles an order.
+- The checkout preference does not decide the final payment method. The verified provider that settles first is recorded as `finalPaymentMethod`; Paynecta does not require the buyer to have selected Paynecta on the earlier Shipping screen.
 - Both providers use `backend/services/paymentSettlementService.js`. Settlement atomically changes only an unpaid order, records payment history, awards existing rewards, and notifies the buyer/admins. Shop fulfillment remains blocked until `isPaid` is true.
 
 ### Paynecta deployment setup
@@ -306,11 +307,11 @@ Before enabling live prompts, verify all of the following in Paynecta:
 5. Confirm backend CORS allows `https://deleon.co.ke` and the required production auth keys are configured.
 6. Confirm the Paynecta account has enough credit for Direct STK fees.
 
-Paynecta API calls are implemented in `backend/services/paynectaService.js`; routes are in `backend/routes/paynectaRoutes.js`. The STK request uses integer cents and the order ID as `merchant_reference`/idempotency reference. Status checks are explicit user actions, not a tight polling loop. The webhook verifies HMAC-SHA256 over `<timestamp>.<raw body>`, compares signatures in constant time, and rejects timestamps older than five minutes.
+Paynecta API calls are implemented in `backend/services/paynectaService.js`; routes are in `backend/routes/paynectaRoutes.js`. The STK request uses integer cents and the order ID as `merchant_reference`/idempotency reference. Status is checked on the order page at a restrained 20-second interval and via signed webhook. The webhook verifies HMAC-SHA256 over `<timestamp>.<raw body>`, compares signatures in constant time, and rejects timestamps older than five minutes.
 
 ### Manual receipt-code fallback
 
-Manual M-Pesa receipt-code entry is not implemented. Direct STK uses Paynecta's signed webhook and `/v1/transactions/{reference}` query to handle delayed confirmation. A receipt code's shape cannot prove payment, and Paynecta's documented query endpoint looks up Paynecta's transaction reference, not an arbitrary receipt code. Do not mark an order paid from a customer- or shop-entered code unless Paynecta supplies a receipt lookup API that verifies success, amount, currency, and the receiving Till for that exact transaction. If that API becomes available, retain a unique one-way digest of used receipts after discarding plaintext; deleting all evidence would permit reuse.
+The order page offers an M-Pesa receipt fallback at `POST /api/payments/paynecta/confirm-receipt`. It searches Paynecta collections by receipt, then fetches the individual transaction and requires settled/succeeded status, exact order reference, exact amount, and `KES` currency. The submitted plaintext is never persisted; only a SHA-256 digest is saved under a unique sparse index so a receipt cannot be used twice. This is still provider-verified confirmation, not trust in a typed code.
 
 ### Change map for future developers
 

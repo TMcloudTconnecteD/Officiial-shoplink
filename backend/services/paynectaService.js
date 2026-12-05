@@ -86,3 +86,7 @@ export const initiatePaynectaStkPush = async ({ orderReference, phone, amount })
 export const getPaynectaPayment = async (reference) => (
   request(`/transactions/${encodeURIComponent(reference)}`)
 );
+
+export const findPaynectaPaymentsByReceipt = async (receipt) => (
+  request(`/transactions?purpose=collection&search=${encodeURIComponent(receipt)}&per_page=100&page=1`)
+);

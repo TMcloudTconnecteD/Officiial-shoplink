@@ -8,7 +8,7 @@ import HeartIcon from "../products/HeartIcon";
 import { getOptimizedProductImage } from "../../utils/imageOptimization";
 
 
-const ProductCard = ({ p }) => {
+const ProductCard = ({ p, onQuickBuy }) => {
   const dispatch = useDispatch();
 
   const addToCartHandler = (product) => {
@@ -54,14 +54,26 @@ const ProductCard = ({ p }) => {
             <span>{Number(p.inStock || 0)} in stock</span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => addToCartHandler(p)}
-            className="catalog-product-card__add"
-            aria-label={`Add ${p.name} to cart`}
-          >
-            <AiOutlineShoppingCart aria-hidden="true" />
-          </button>
+          <div className="catalog-product-card__actions">
+            {onQuickBuy && (
+              <button
+                type="button"
+                onClick={() => onQuickBuy(p)}
+                className="catalog-product-card__quick-buy"
+                aria-label={`Buy ${p.name} now`}
+              >
+                Buy quick
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => addToCartHandler(p)}
+              className="catalog-product-card__add"
+              aria-label={`Add ${p.name} to cart`}
+            >
+              <AiOutlineShoppingCart aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
     </article>

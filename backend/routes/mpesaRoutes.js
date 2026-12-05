@@ -2,7 +2,8 @@ import express from 'express';
 import { 
   initiatePayment,
   handleCallback,
-  queryPaymentStatus
+  queryPaymentStatus,
+  settleVerifiedMpesaOrder,
 } from '../controllers/mpesaController.js';
 import { authenticate } from '../middlewares/authMiddlewares.js';
 import { paymentCallbackRateLimiter, paymentRateLimiter } from '../middlewares/rateLimiters.js';
@@ -130,7 +131,17 @@ router.get('/status/:checkoutRequestId', authenticate, async (req, res) => {
         return res.status(403).json({ success: false, message: 'You cannot check this order payment' });
       }
       const resultCode = result.data?.ResultCode;
-      if (resultCode !== undefined && String(resultCode) !== '0') {
+      if (Number(resultCode) === 0) {
+        try {
+          const settledOrder = await settleVerifiedMpesaOrder(order, checkoutRequestId);
+          if (!settledOrder?.isPaid) {
+            return res.status(409).json({ success: false, message: 'Verified payment could not be applied to this order' });
+          }
+        } catch (settlementError) {
+          console.error('Failed to settle verified M-Pesa status:', settlementError);
+          return res.status(500).json({ success: false, message: 'Verified payment could not be saved' });
+        }
+      } else if (resultCode !== undefined) {
         if (!order.isPaid && order.paymentConfirmation?.gatewayStatus === 'PENDING') {
           order.paymentConfirmation.gatewayStatus = 'FAILED';
           await order.save();

@@ -155,6 +155,18 @@ const Shipping = () => {
                 />
                 <span className="text-gray-200 font-medium">M-Pesa</span>
               </label>
+
+              <label className="flex items-center gap-3 bg-gray-800 border border-gray-600 px-5 py-4 rounded-xl cursor-pointer hover:border-cyan-400 transition">
+                <input
+                  type="radio"
+                  className="accent-teal-500"
+                  name="paymentMethod"
+                  value="Paynecta"
+                  checked={paymentMethod === "Paynecta"}
+                  onChange={(e) => setPaymentMethod(e.target.value)}
+                />
+                <span className="text-gray-200 font-medium">Paynecta</span>
+              </label>
             </div>
           </div>
 

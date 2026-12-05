@@ -17,6 +17,7 @@ import {
   useUpdateOrderStatusMutation,
 } from "../../redux/Api/orderApiSlice";
 import MpesaButton from "../../components/MpesaButton";
+import PaynectaButton from "../../components/PaynectaButton";
 import OrderTimeline from "../../components/orders/OrderTimeline";
 import { ORDER_STATUS_STEPS } from "../../components/orders/orderStatus";
 import "./Order.css";
@@ -100,6 +101,10 @@ const Order = () => {
     window.setTimeout(() => refetch(), 1500);
   }, [refetch]);
   const handleMpesaFailure = useCallback(() => {
+    refetch();
+  }, [refetch]);
+  const handlePaynectaSuccess = useCallback(() => {
+    toast.success("Payment confirmed by Paynecta. Refreshing order…");
     refetch();
   }, [refetch]);
 
@@ -235,6 +240,8 @@ const Order = () => {
   };
   const customerCashConfirmed = Boolean(order.paymentConfirmation?.customerConfirmedAt);
   const shopCashConfirmed = Boolean(order.paymentConfirmation?.shopConfirmedAt);
+  const paynectaPending = order.paymentConfirmation?.method === "Paynecta"
+    && order.paymentConfirmation?.gatewayStatus === "PENDING";
 
   return (
     <div className="order-detail-page">
@@ -425,6 +432,18 @@ const Order = () => {
               {isBuyer && order.paymentConfirmation?.method !== "Cash" ? (
                 <>
 
+              {paynectaPending ? (
+                <PaynectaButton
+                  orderId={order._id}
+                  totalPrice={order.totalPrice}
+                  initialPhone={order.shippingAddress?.phone || ""}
+                  pending
+                  onSuccess={handlePaynectaSuccess}
+                  onRefresh={refetch}
+                />
+              ) : (
+                <>
+
               {/* PayPal */}
               {loadingPayPal ? (
                 <Loader />
@@ -466,6 +485,15 @@ const Order = () => {
                 onFailure={handleMpesaFailure}
                 disabled={loadingPay || order.isPaid}
               />
+              <PaynectaButton
+                orderId={order._id}
+                totalPrice={order.totalPrice}
+                initialPhone={order.shippingAddress?.phone || ""}
+                onSuccess={handlePaynectaSuccess}
+                onRefresh={refetch}
+              />
+                </>
+              )}
                 </>
               ) : (
                 <p className="order-detail-page__payment-note">
@@ -489,7 +517,7 @@ const Order = () => {
                   Shop: {shopCashConfirmed ? "Confirmed" : "Waiting"}
                 </span>
               </div>
-              {(isBuyer && !customerCashConfirmed) || (canManageShopPayment && !shopCashConfirmed) ? (
+              {!paynectaPending && ((isBuyer && !customerCashConfirmed) || (canManageShopPayment && !shopCashConfirmed)) ? (
                 <button
                   type="button"
                   className="order-detail-page__action order-detail-page__action--cash"

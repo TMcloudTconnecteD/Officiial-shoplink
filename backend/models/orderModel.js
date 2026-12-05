@@ -38,15 +38,16 @@ const orderSchema = mongoose.Schema(
 
     finalPaymentMethod: {
       type: String,
-      enum: ["PayPal", "M-Pesa", "Cash", "ShopLink voucher", "ShopLink points"],
+      enum: ["PayPal", "M-Pesa", "Paynecta", "Cash", "ShopLink voucher", "ShopLink points"],
       default: null,
     },
 
     paymentConfirmation: {
-      method: {       type: String, enum: ["PayPal", "M-Pesa", "Cash", "ShopLink voucher", "ShopLink points"], default: null },
+      method: { type: String, enum: ["PayPal", "M-Pesa", "Paynecta", "Cash", "ShopLink voucher", "ShopLink points"], default: null },
       gatewayVerified: { type: Boolean, default: false },
       gatewayStatus: { type: String, default: null },
       gatewayCheckoutRequestId: { type: String, default: null },
+      gatewayReference: { type: String, default: undefined },
       customerConfirmedAt: { type: Date, default: null },
       customerConfirmedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
       shopConfirmedAt: { type: Date, default: null },
@@ -248,6 +249,8 @@ const orderSchema = mongoose.Schema(
     timestamps: true,
   }
 );
+
+orderSchema.index({ "paymentConfirmation.gatewayReference": 1 }, { unique: true, sparse: true });
 
 const Order = mongoose.model("Order", orderSchema);
 export default Order;

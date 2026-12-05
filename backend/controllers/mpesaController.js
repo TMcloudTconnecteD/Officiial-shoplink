@@ -1,8 +1,6 @@
 import axios from 'axios';
 import dotenv from 'dotenv';
-import { notifyAdmins, notifyUser } from '../services/notificationBadgeService.js';
-import { generateOrderReceiptNumber } from '../utils/orderReceipt.js';
-import awardPaidOrderPoints from '../services/rewardService.js';
+import { settleVerifiedPayment } from '../services/paymentSettlementService.js';
 dotenv.config();
 
 const { 
@@ -130,6 +128,15 @@ const initiatePayment = async (phoneNumber, amount, orderId) => {
   }
 };
 
+const settleVerifiedMpesaOrder = async (order, checkoutId, metadata = {}) => {
+  return settleVerifiedPayment({
+    order,
+    method: 'M-Pesa',
+    providerReference: checkoutId,
+    providerReceipt: metadata['MpesaReceiptNumber'] || '',
+  });
+};
+
 // Handle M-Pesa callback
 const handleCallback = async (callbackData) => {
   try {
@@ -190,80 +197,8 @@ const handleCallback = async (callbackData) => {
         return { success: false, error: 'M-Pesa amount does not match the order total', message: 'Payment amount mismatch' };
       }
 
-      // Attempt to update order in DB by matching checkoutRequestId (preferred), then AccountReference
       try {
-        const order = verifiedOrder;
-
-        if (order && !order.isPaid) {
-          const paidAt = new Date();
-          const receiptNumber = generateOrderReceiptNumber(order._id, paidAt);
-          const paymentConfirmation = {
-            method: 'M-Pesa',
-            gatewayVerified: true,
-            gatewayStatus: 'COMPLETED',
-            gatewayCheckoutRequestId: checkoutId,
-            customerConfirmedAt: paidAt,
-            customerConfirmedBy: order.user || null,
-            shopConfirmedAt: null,
-            shopConfirmedBy: null,
-            receiptNumber,
-          };
-          const paymentResult = {
-            id: metadata['MpesaReceiptNumber'] || '',
-            status: 'COMPLETED',
-            update_time: paidAt.toISOString(),
-            email_address: '',
-            method: 'M-Pesa',
-          };
-          const paymentConfirmedEntry = {
-            status: 'payment_confirmed',
-            timestamp: paidAt,
-            actor: null,
-            actorRole: 'system',
-          };
-          const paymentSet = {
-            isPaid: true,
-            paidAt,
-            fulfillmentStatus: 'payment_confirmed',
-            paymentMethod: 'M-Pesa',
-            finalPaymentMethod: 'M-Pesa',
-            paymentConfirmation,
-            paymentResult,
-          };
-          const paymentPush = { statusHistory: paymentConfirmedEntry };
-          if (order.shopFulfillments?.length > 0) {
-            paymentSet['shopFulfillments.$[].fulfillmentStatus'] = 'payment_confirmed';
-            paymentPush['shopFulfillments.$[].statusHistory'] = paymentConfirmedEntry;
-          }
-          const settledOrder = await Order.findOneAndUpdate(
-            { _id: order._id, isPaid: false },
-            {
-              $set: paymentSet,
-              $push: paymentPush,
-            },
-            { new: true }
-          );
-          if (!settledOrder) {
-            const latestOrder = await Order.findById(order._id);
-            if (latestOrder?.isPaid) await awardPaidOrderPoints(latestOrder);
-          } else {
-            await awardPaidOrderPoints(settledOrder);
-            const notice = {
-              type: 'payment',
-              title: 'M-Pesa payment confirmed',
-              message: `M-Pesa payment for order ${settledOrder._id} has been confirmed. Receipt ${receiptNumber}.`,
-              link: `/order/${settledOrder._id}`,
-            };
-            const notifications = [notifyAdmins(notice, settledOrder.user)];
-            if (settledOrder.user) notifications.push(notifyUser(settledOrder.user, {
-              ...notice,
-              link: `/order/${settledOrder._id}`,
-            }));
-            const results = await Promise.allSettled(notifications);
-            results.filter((result) => result.status === 'rejected')
-              .forEach((result) => console.error('M-Pesa payment notification failed:', result.reason));
-          }
-        }
+        await settleVerifiedMpesaOrder(verifiedOrder, checkoutId, metadata);
       } catch (e) {
         console.error('Failed to persist verified M-Pesa payment:', e);
         return { success: false, error: 'Could not save the verified payment', message: 'Payment update failed' };
@@ -331,4 +266,4 @@ const queryPaymentStatus = async (checkoutRequestId) => {
   }
 };
 
-export { initiatePayment, handleCallback, queryPaymentStatus };
+export { initiatePayment, handleCallback, queryPaymentStatus, settleVerifiedMpesaOrder };

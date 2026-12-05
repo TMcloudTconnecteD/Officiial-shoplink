@@ -1092,6 +1092,9 @@ const markOrderAsPaid = async (req, res) => {
     if (order.paymentConfirmation?.method === "Cash") {
       return res.status(409).json({ message: "Cash confirmation has already started. Complete or resolve that confirmation before using PayPal." });
     }
+    if (order.paymentConfirmation?.gatewayStatus === "PENDING") {
+      return res.status(409).json({ message: "Another payment is still pending for this order. Check its status before using PayPal." });
+    }
 
     if (!req.body?.id) {
       return res.status(400).json({ message: "A PayPal order reference is required." });

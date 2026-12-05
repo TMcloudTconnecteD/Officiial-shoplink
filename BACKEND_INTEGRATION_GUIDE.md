@@ -276,3 +276,48 @@ See `/frontend/src/components/AdminMetrics.jsx` for dashboard UI.
 - Check JWT token validity
 - Ensure user has `isAdmin` flag set
 
+## Payment Confirmation (Daraja and Paynecta)
+
+### Current behavior
+
+- The existing M-Pesa option still sends STK Push requests directly to Safaricom Daraja using the `MPESA_*` server environment variables.
+- `POST /api/payments/callback` verifies the callback's checkout ID and successful result with Daraja, checks the paid amount against the order total, then marks the order paid.
+- The authenticated customer status poll, `GET /api/payments/status/:checkoutRequestId`, also settles the order when Daraja confirms `ResultCode: 0`. This covers a delayed/missed callback without trusting a browser-only success message.
+- Paynecta is a separate checkout choice. It sends Direct STK Push requests to Paynecta, then confirms through a signed webhook or an authenticated one-off transaction query. Only `payment.settled` with `status: succeeded`, matching order reference, amount, and `KES` currency settles an order.
+- Both providers use `backend/services/paymentSettlementService.js`. Settlement atomically changes only an unpaid order, records payment history, awards existing rewards, and notifies the buyer/admins. Shop fulfillment remains blocked until `isPaid` is true.
+
+### Paynecta deployment setup
+
+Set these only in the backend deployment secret manager (and local ignored `.env` for development). Never put secret values in frontend variables, source control, screenshots, or chat:
+
+```env
+PAYNECTA_PUBLIC_KEY=pyn_pk_live_...
+PAYNECTA_SECRET_KEY=pyn_sk_live_...
+PAYNECTA_WEBHOOK_SECRET=whsec_...
+PAYNECTA_TAPFLOW=shoplink
+```
+
+Before enabling live prompts, verify all of the following in Paynecta:
+
+1. The secret key belongs to the intended business and is live. The publishable key alone cannot create a prompt.
+2. `GET /v1/whoami` reports `data.account.direct_stk: true`. Direct STK approval is separate from business verification.
+3. The `shoplink` TapFlow is active and accepts any amount; it routes funds to the Till configured in that TapFlow.
+4. Register the common webhook `https://shoplink-b.onrender.com/api/payments/paynecta/webhook` in Developers → Webhooks, then place its signing secret in `PAYNECTA_WEBHOOK_SECRET` and deploy/restart.
+5. Confirm backend CORS allows `https://deleon.co.ke` and the required production auth keys are configured.
+6. Confirm the Paynecta account has enough credit for Direct STK fees.
+
+Paynecta API calls are implemented in `backend/services/paynectaService.js`; routes are in `backend/routes/paynectaRoutes.js`. The STK request uses integer cents and the order ID as `merchant_reference`/idempotency reference. Status checks are explicit user actions, not a tight polling loop. The webhook verifies HMAC-SHA256 over `<timestamp>.<raw body>`, compares signatures in constant time, and rejects timestamps older than five minutes.
+
+### Manual receipt-code fallback
+
+Manual M-Pesa receipt-code entry is not implemented. Direct STK uses Paynecta's signed webhook and `/v1/transactions/{reference}` query to handle delayed confirmation. A receipt code's shape cannot prove payment, and Paynecta's documented query endpoint looks up Paynecta's transaction reference, not an arbitrary receipt code. Do not mark an order paid from a customer- or shop-entered code unless Paynecta supplies a receipt lookup API that verifies success, amount, currency, and the receiving Till for that exact transaction. If that API becomes available, retain a unique one-way digest of used receipts after discarding plaintext; deleting all evidence would permit reuse.
+
+### Change map for future developers
+
+- STK initiation and Daraja verification: `backend/controllers/mpesaController.js` and `backend/routes/mpesaRoutes.js`
+- Paynecta authentication, STK, query, webhook signature and routes: `backend/services/paynectaService.js` and `backend/routes/paynectaRoutes.js`
+- Shared paid-order settlement: `backend/services/paymentSettlementService.js`
+- Order payment state and fulfillment gate: `backend/models/orderModel.js` and `backend/controllers/orderController.js` (`updateOrderStatus`)
+- Customer-side Paynecta controls: `frontend/src/components/PaynectaButton.jsx` and `frontend/src/redux/Api/paynectaApiSlice.js`; checkout selection is in `frontend/src/pages/Orders/Shipping.jsx`
+- Keep payment confirmation server-verified. Do not unlock shop fulfillment from frontend state alone.
+
